@@ -3,7 +3,7 @@
 > Conventions **observées** dans le code existant (`backoffice/src`, `database/`, `backoffice/migrations/`),
 > relevées le 2026-11-20 sur la branche `features/sprint-3-RBAC`.
 > Ce document décrit ce que fait le code, pas un idéal : les écarts entre fichiers sont listés en fin de document.
-> Voir aussi : [stack-technique.md](stack-technique.md), [INDEX.md](INDEX.md) (fichier de référence de la documentation `hdoc/app`).
+> Voir aussi : [stack-technique.md](stack-technique.md), [INDEX.md](INDEX.md) (fichier de référence de la documentation `backoffice/docs/analyse`).
 
 ---
 

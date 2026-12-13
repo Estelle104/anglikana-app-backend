@@ -1,7 +1,7 @@
 services:
   eem-database:
     # PostgreSQL 16 + PostGIS 3.5 : types GEOMETRY(Polygon/Point, 4326) des limites et localisations
-    # (hdoc/app/stack-technique.md §3). Le patch 16.x suit l'image.
+    # (backoffice/docs/analyse/stack-technique.md §3). Le patch 16.x suit l'image.
     image: postgis/postgis:16-3.5-alpine
     container_name: eem-database
     environment:

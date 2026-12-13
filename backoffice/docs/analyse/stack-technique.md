@@ -3,7 +3,7 @@
 > Backend du back-office ACA. Module unique : `backoffice/` (Maven, Spring Boot).
 > Versions vérifiées le 2026-11-20 par `./mvnw dependency:list`, à partir de `backoffice/pom.xml`.
 > Si le `pom.xml` change, mettre à jour ce fichier.
-> Voir aussi : [INDEX.md](INDEX.md) (fichier de référence de la documentation `hdoc/app`).
+> Voir aussi : [INDEX.md](INDEX.md) (fichier de référence de la documentation `backoffice/docs/analyse`).
 
 ## En bref
 

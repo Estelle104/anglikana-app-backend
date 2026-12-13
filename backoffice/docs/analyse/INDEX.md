@@ -1,4 +1,4 @@
-# INDEX — hdoc/app
+# INDEX — backoffice/docs/analyse
 
 > Lire ce fichier en premier. N'ouvrir que le ou les fichiers de détail utiles à la tâche, jamais
 > tout le dossier par prudence.
@@ -28,7 +28,8 @@ détail y renvoient au lieu de dupliquer leur contenu.
 |---|---|
 | [stack-technique.md](stack-technique.md) | Versions exactes (Java, Spring Boot, Hibernate, PostgreSQL/PostGIS, JJWT…), commandes Maven et Docker, règles techniques par version |
 | [conventions-code.md](conventions-code.md) | Style de code observé (langue, injection, entités, DTO, mappers, contrôleurs, erreurs, tests, SQL, Git) et liste des incohérences de style (§15) |
-| `../source/` | Cahier des charges (`Cahier_des_charges_ACA.md`) et planning par sprint (`ACA_Project.md`) |
+| [../regle-rest/00-INDEX.md](../regle-rest/00-INDEX.md) | Référentiel des règles REST (identifiants `R-<THÈME>-<NN>`) : ressources et URI, méthodes, codes de statut, erreurs, pagination, idempotence, cache, sécurité, versioning. Lire l'index, puis seulement les fichiers de thème utiles |
+| [../../../roadmap/](../../../roadmap/) | Cahier des charges (`Cahier_des_charges_ACA.md`) et planning par sprint (`ACA_Project.md`) |
 
 ## Règle de frontière entre domaines
 

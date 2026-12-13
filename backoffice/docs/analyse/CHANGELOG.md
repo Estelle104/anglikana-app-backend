@@ -1,4 +1,4 @@
-# CHANGELOG — hdoc/app
+# CHANGELOG — backoffice/docs/analyse
 
 > Ajout en fin de fichier uniquement : une nouvelle entrée par changement, jamais de réécriture.
 
@@ -88,3 +88,12 @@ Fichiers impactés : `securite-authentification.md`, `stack-technique.md`, `stru
 `tests.md`. L'endpoint `POST /api/outils/hash` (`OutilController`), sa règle `permitAll` et son test
 sont supprimés après validation des comptes de test : 13 contrôleurs, 104 tests. L'écart « endpoint
 temporaire public » est retiré ; les comptes de test de `400-data.sql` restent.
+
+## 2026-12-09 — Réorganisation des dossiers de documentation
+Fichiers impactés : tous les fichiers de `hdoc/app/` et `hdoc/source/` (déplacés, contenu inchangé),
+`INDEX.md`, `generalite.md`, `conventions-code.md`, `stack-technique.md`, `CHANGELOG.md` (renvois).
+Rangement aligné sur note_all : `hdoc/app/` → `backoffice/docs/analyse/` ;
+`hdoc/app/regle-rest/` → `backoffice/docs/regle-rest/`, au même niveau qu'`analyse/` ;
+`hdoc/source/` → `roadmap/` à la racine. Le référentiel REST est ajouté aux fichiers de référence
+de l'INDEX. `CLAUDE.md` et le commentaire de `docker-compose.yml` pointent vers les nouveaux
+chemins. Les entrées précédentes de ce journal gardent les anciens chemins `hdoc/`.

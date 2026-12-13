@@ -8,7 +8,7 @@ de l'administrateur : il gère la hiérarchie ecclésiastique, le clergé, les r
 géographiques QGIS et un tableau de bord. L'application mobile (hors ligne) et le frontend Angular sont
 dans d'autres dépôts.
 
-Contexte métier et planning : `hdoc/source/Cahier_des_charges_ACA.md` et `hdoc/source/ACA_Project.md`
+Contexte métier et planning : `roadmap/Cahier_des_charges_ACA.md` et `roadmap/ACA_Project.md`
 (sprints 0 à 3 ; la branche courante est `features/sprint-3-RBAC`).
 
 Versions, outils et commandes : [stack-technique.md](stack-technique.md), qui fait foi et n'est pas
@@ -145,6 +145,8 @@ schéma : migration, réexécution, rollback, puis nouvelle migration.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-09 — Documentation déplacée de `hdoc/` vers `backoffice/docs/` ; contexte métier et planning dans `roadmap/`.
 
 2026-11-22 — `400-data.sql` : clergés 6 à 8, ressources, 7 comptes de test (tableau des responsables).
 
