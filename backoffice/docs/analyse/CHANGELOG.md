@@ -97,3 +97,22 @@ Rangement aligné sur note_all : `hdoc/app/` → `backoffice/docs/analyse/` ;
 `hdoc/source/` → `roadmap/` à la racine. Le référentiel REST est ajouté aux fichiers de référence
 de l'INDEX. `CLAUDE.md` et le commentaire de `docker-compose.yml` pointent vers les nouveaux
 chemins. Les entrées précédentes de ce journal gardent les anciens chemins `hdoc/`.
+
+## 2026-12-15 — Rôles alignés sur le fichier d'import du clergé
+Fichiers impactés : `generalite.md`, `entites-sans-api.md`, `securite-authentification.md`.
+La table `role` suit la numérotation du fichier d'import du clergé : Évêque 1 (niveau 5), Archidiacre 2
+(4), Doyen 3 (3), Presbytère 4 (2), Katekista 5 (1), Diacre 6 (0, aucun droit d'administration).
+`002-table.sql` (`ck_role_niveau` de 0 à 5), `400-data.sql` (rôles et `role_id` du jeu de test, niveaux
+inchangés) et nouvelle migration `V4__sprint4_roles.sql` avec son rollback, testés sur une base neuve
+et sur une base à l'ancien schéma. Écart précisé : l'inscription publique, maintenue, donne accès aux
+niveaux importés.
+
+## 2026-12-15 — Import généralisé, phase 1 : inversion des niveaux
+Fichiers impactés : `securite-authentification.md`, `generalite.md`, `tests.md`.
+
+Échelle des niveaux inversée par la migration V5 : 1 = Évêque (administrateur) … 5 = Katekista,
+6 = Diacre ; plus le niveau est grand, plus l'accès est restreint (`niveau >= 1`, sans borne haute).
+`@LevelRequired(n)` accorde l'accès si `niveau <= n` ; les opérations d'administration passent de
+`@LevelRequired(5)` à `@LevelRequired(1)`. `LevelRequired.TOUT_COMPTE` pour `/api/moi` ; un compte sans
+rôle n'a aucun autre accès et reçoit `niveau = null` dans les réponses. `002-table.sql` et
+`400-data.sql` alignés ; tests convertis (145 tests).

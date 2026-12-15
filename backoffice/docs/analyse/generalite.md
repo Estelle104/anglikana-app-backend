@@ -67,9 +67,9 @@ ordre alphabétique, **uniquement à la création du volume** `eem-postgres-data
 | Fichier | Plage | Contenu |
 |---|---|---|
 | `001-init.sql` | 0xx — initialisation | Extensions `postgis` (types `GEOMETRY`) et `unaccent` (recherche sans accents) |
-| `002-table.sql` | 0xx — tables | `role`, `clerge`, `diocese`, `region`, `district`, `paroisse`, `eglise`, `horaire_culte`, `type_ressource`, `ressource`, `utilisateur`, `contribution`, `photo` ; contraintes `fk_<table>_<cible>` en bas de chaque `CREATE TABLE` ; colonne `etat` (`ck_<table>_etat`) sur `clerge` et les tables de la hiérarchie et des ressources ; `role.niveau` NOT NULL, UNIQUE, entre 1 et 5 |
+| `002-table.sql` | 0xx — tables | `role`, `clerge`, `diocese`, `region`, `district`, `paroisse`, `eglise`, `horaire_culte`, `type_ressource`, `ressource`, `utilisateur`, `contribution`, `photo` ; contraintes `fk_<table>_<cible>` en bas de chaque `CREATE TABLE` ; colonne `etat` (`ck_<table>_etat`) sur `clerge` et les tables de la hiérarchie et des ressources ; `role.niveau` NOT NULL, UNIQUE, `>= 1` (1 = le plus haut) |
 | `300-index.sql` | 3xx — index | Index polymorphes (`photo`, `contribution`), index des clés étrangères hiérarchiques, index GIST sur `carte_qgis` et `eglise.localisation`, index partiels `idx_<table>_responsable_actif` (`WHERE etat = 1`) |
-| `400-data.sql` | 4xx — données | Jeu de démonstration : 5 rôles (Katekista 1 … Évêque 5, id = niveau), 8 membres du clergé, 2 diocèses, 2 régions, 2 districts, 2 paroisses, 2 églises localisées, horaires de culte, 2 types de ressource, 1 ressource, 7 comptes de test ; recalage des séquences (`setval`) |
+| `400-data.sql` | 4xx — données | Jeu de démonstration : 6 rôles (Évêque 1 … Katekista 5, Diacre 6 ; id = niveau, numérotation des fichiers d'import), 8 membres du clergé, 2 diocèses, 2 régions, 2 districts, 2 paroisses, 2 églises localisées, horaires de culte, 2 types de ressource, 1 ressource, 7 comptes de test ; recalage des séquences (`setval`) |
 
 **Responsables et comptes de test de `400-data.sql`** (un compte par responsable, mot de passe commun
 donné en commentaire dans le fichier) :
@@ -97,9 +97,15 @@ le volume, donc toutes les données existantes).
 | `V2__sprint2_geographie_statistiques_rollback.sql` | Annulation : suppression des index, retour de `carte_qgis` en `VARCHAR(255)` vide. Les polygones importés sont perdus |
 | `V3__sprint3_rbac.sql` | Colonne `etat` (1 / -1, défaut 1, `CHECK`) sur les 7 tables et index partiels des responsables actifs. Remplacement de Admin / Curé / Diacre par les 5 rôles de niveau, chaque clergé recevant le rôle de sa plus haute responsabilité active. `role.niveau` NOT NULL, UNIQUE, entre 1 et 5. Idempotent : les rôles ne sont remplacés que si `Admin` existe |
 | `V3__sprint3_rbac_rollback.sql` | Annulation : retrait de `etat` (les lignes supprimées redeviennent visibles), retour à Admin / Curé / Diacre par correspondance de niveau (approximatif) |
+| `V4__sprint4_roles.sql` | Rôles alignés sur le fichier d'import du clergé : `ck_role_niveau` de 0 à 5 ; renumérotation `id = 6 - niveau` de `role` et de `clerge.role_id` (chaque clergé garde son niveau) ; ajout de Diacre (id 6, niveau 0). Idempotent : la renumérotation n'a lieu que si l'id 1 est encore Katekista |
+| `V4__sprint4_roles_rollback.sql` | Annulation : les Diacres perdent leur rôle (`role_id = NULL`), retour à `id = niveau`, `ck_role_niveau` de 1 à 5 |
+| `V5__sprint4_niveaux.sql` | Échelle des niveaux inversée : `niveau = 6 - niveau` (Évêque 1 … Katekista 5, Diacre 6, soit niveau = id), en deux étapes à cause de `uk_role_niveau` ; `ck_role_niveau` devient `niveau >= 1`. Chaque clergé garde les mêmes droits. Idempotent : l'inversion n'a lieu que si l'Évêque a encore le niveau 5 |
+| `V5__sprint4_niveaux_rollback.sql` | Annulation : retour à l'échelle V4 (5 à 0), `ck_role_niveau` de 0 à 5. Refusée (exception) tant qu'un rôle de niveau supérieur à 6 existe |
 
-À appliquer dans l'ordre V2 puis V3. Testé le 2026-11-20 sur une base neuve et sur une base à l'ancien
-schéma : migration, réexécution, rollback, puis nouvelle migration.
+À appliquer dans l'ordre V2, V3, V4 puis V5. V2 et V3 testés le 2026-11-20, V4 le 2026-12-15, sur une base
+neuve et sur une base à l'ancien schéma : migration, réexécution, rollback, puis nouvelle migration. V5
+testée le 2026-12-15 sur une base neuve : rollback, migration, réexécution, rollback refusé avec un rôle
+de niveau 7.
 
 ## Décisions techniques et raisons
 
@@ -145,6 +151,10 @@ schéma : migration, réexécution, rollback, puis nouvelle migration.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Migration V5 (échelle des niveaux inversée : Évêque 1 … Diacre 6) ; `002-table.sql` (`niveau >= 1`) et `400-data.sql` alignés.
+
+2026-12-15 — Migration V4 (rôles Évêque 1 … Diacre 6, niveaux 5 à 0) ; `002-table.sql` et `400-data.sql` alignés.
 
 2026-12-09 — Documentation déplacée de `hdoc/` vers `backoffice/docs/` ; contexte métier et planning dans `roadmap/`.
 

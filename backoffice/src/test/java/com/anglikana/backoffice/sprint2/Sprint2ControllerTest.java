@@ -123,7 +123,7 @@ class Sprint2ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 1, niveau = 4)
+    @WithUtilisateurConnecte(clergeId = 1, niveau = 2)
     void carteQgisSansCarte() throws Exception {
         responsableDe(EntiteProtegee.REGION, 2);
         when(districtRepository.save(any(District.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -267,8 +267,8 @@ class Sprint2ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(niveau = 4)
-    void apercuRefuseSousLeNiveauCinq() throws Exception {
+    @WithUtilisateurConnecte(niveau = 2)
+    void apercuRefuseHorsDuNiveauUn() throws Exception {
         mockMvc.perform(get("/api/tableau-bord")).andExpect(status().isForbidden());
     }
 
@@ -343,15 +343,15 @@ class Sprint2ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(niveau = 4)
-    void importDesLimitesRefuseSousLeNiveauCinq() throws Exception {
+    @WithUtilisateurConnecte(niveau = 2)
+    void importDesLimitesRefuseHorsDuNiveauUn() throws Exception {
         mockMvc.perform(put("/api/geographie/district/limites").contentType(MediaType.APPLICATION_JSON).content(COLLECTION_VIDE))
                 .andExpect(status().isForbidden());
         verify(geographieService, never()).importerLimites(any(), any());
     }
 
     @Test
-    @WithUtilisateurConnecte(niveau = 5)
+    @WithUtilisateurConnecte(niveau = 1)
     void importDesLimitesParUnEveque() throws Exception {
         ImportLimitesResultatDTO resultat = new ImportLimitesResultatDTO();
         resultat.setNiveau(NiveauHierarchique.DISTRICT);
@@ -364,7 +364,7 @@ class Sprint2ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(niveau = 5)
+    @WithUtilisateurConnecte(niveau = 1)
     void importDesLimitesDocumentInvalide() throws Exception {
         when(geographieService.importerLimites(eq(NiveauHierarchique.DISTRICT), any()))
                 .thenThrow(new IllegalArgumentException("Le document doit être une FeatureCollection GeoJSON"));

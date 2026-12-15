@@ -29,8 +29,12 @@ class PerimetreAuthorizationManagerTest {
     /** Méthodes annotées servant de cibles : seules leurs annotations comptent. */
     static class Cibles {
 
-        @LevelRequired(5)
-        public void niveauCinq() {
+        @LevelRequired(1)
+        public void niveauUn() {
+        }
+
+        @LevelRequired(LevelRequired.TOUT_COMPTE)
+        public void toutCompte() {
         }
 
         @NeedAuthorisation(entity = EntiteProtegee.PAROISSE, id = "#id")
@@ -102,25 +106,39 @@ class PerimetreAuthorizationManagerTest {
 
     @Test
     void niveauSuffisantAccepte() {
-        assertThat(accorde(responsable(1, 5), "niveauCinq")).isTrue();
+        assertThat(accorde(responsable(1, 1), "niveauUn")).isTrue();
     }
 
     @Test
     void niveauInsuffisantRefuse() {
-        assertThat(accorde(responsable(1, 4), "niveauCinq")).isFalse();
+        assertThat(accorde(responsable(1, 2), "niveauUn")).isFalse();
+    }
+
+    @Test
+    void echelleInverseeNiveauPlusGrandRefuse() {
+        // Le Doyen (3) et le Diacre (6) n'ont pas accès à une opération réservée à l'Évêque (1).
+        assertThat(accorde(responsable(3, 3), "niveauUn")).isFalse();
+        assertThat(accorde(responsable(3, 6), "niveauUn")).isFalse();
+    }
+
+    @Test
+    void compteSansRoleRefuseSaufToutCompte() {
+        assertThat(accorde(responsable(1, UtilisateurConnecte.SANS_NIVEAU), "niveauUn")).isFalse();
+        assertThat(accorde(responsable(1, UtilisateurConnecte.SANS_NIVEAU), "toutCompte")).isTrue();
+        assertThat(accorde(responsable(1, 6), "toutCompte")).isTrue();
     }
 
     @Test
     void anonymeRefuse() {
         Authentication anonyme = new AnonymousAuthenticationToken("cle", "anonymousUser",
                 AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS"));
-        assertThat(accorde(anonyme, "niveauCinq")).isFalse();
+        assertThat(accorde(anonyme, "niveauUn")).isFalse();
         assertThat(accorde(null, "paroisseAvecCascade", 1)).isFalse();
     }
 
     @Test
     void compteDesactiveRefuse() {
-        assertThat(accorde(utilisateur(1, 5, false), "niveauCinq")).isFalse();
+        assertThat(accorde(utilisateur(1, 1, false), "niveauUn")).isFalse();
     }
 
     // ------------------------------------------------------------------ responsable et cascade
@@ -128,7 +146,7 @@ class PerimetreAuthorizationManagerTest {
     @Test
     void responsableDirectAccepte() {
         paroisse(1, 3, 3, 1, 1);
-        assertThat(accorde(responsable(3, 2), "paroisseSansCascade", 1)).isTrue();
+        assertThat(accorde(responsable(3, 4), "paroisseSansCascade", 1)).isTrue();
     }
 
     @Test
@@ -147,14 +165,14 @@ class PerimetreAuthorizationManagerTest {
     @Test
     void niveauxSansResponsableIgnores() {
         paroisse(1, null, null, null, 1);
-        assertThat(accorde(responsable(1, 5), "paroisseAvecCascade", 1)).isTrue();
-        assertThat(accorde(responsable(9, 5), "paroisseAvecCascade", 1)).isFalse();
+        assertThat(accorde(responsable(1, 1), "paroisseAvecCascade", 1)).isTrue();
+        assertThat(accorde(responsable(9, 1), "paroisseAvecCascade", 1)).isFalse();
     }
 
     @Test
     void compteSansClergeRefuse() {
         paroisse(1, null, null, null, null);
-        assertThat(accorde(responsable(null, 5), "paroisseAvecCascade", 1)).isFalse();
+        assertThat(accorde(responsable(null, 1), "paroisseAvecCascade", 1)).isFalse();
     }
 
     @Test
@@ -199,6 +217,6 @@ class PerimetreAuthorizationManagerTest {
 
         assertThat(accorde(responsable(3, 3), "deuxCibles", 1, new Corps(1))).isTrue();
         assertThat(accorde(responsable(3, 3), "deuxCibles", 1, new Corps(2))).isFalse();
-        assertThat(accorde(responsable(3, 2), "deuxCibles", 1, new Corps(1))).isFalse();
+        assertThat(accorde(responsable(3, 4), "deuxCibles", 1, new Corps(1))).isFalse();
     }
 }

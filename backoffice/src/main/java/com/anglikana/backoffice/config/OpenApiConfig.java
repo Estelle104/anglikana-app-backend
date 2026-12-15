@@ -30,7 +30,8 @@ public class OpenApiConfig {
                                 + "Les lectures sont publiques, sauf le tableau de bord et /api/moi. Les écritures exigent un jeton JWT "
                                 + "(obtenu par POST /api/auth/login, à saisir dans « Authorize ») d'un responsable : il gère l'entité dont "
                                 + "son clergé est responsable et toute sa descendance. Les opérations hors hiérarchie (diocèse, clergé, "
-                                + "comptes, import QGIS) exigent le niveau 5 (Évêque). Les suppressions sont logiques (etat = -1).")
+                                + "comptes, import QGIS) exigent le niveau 1 (Évêque) : "
+                                + "l'échelle des niveaux va de 1 (le plus haut) à 6 (Diacre), plus le niveau est grand, plus l'accès est restreint. Les suppressions sont logiques (etat = -1).")
                         .version("v1"))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_SECURITY_SCHEME, new SecurityScheme()

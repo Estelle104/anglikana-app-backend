@@ -42,13 +42,13 @@ public class TableauBordController {
     }
 
     @GetMapping
-    @LevelRequired(5)
+    @LevelRequired(1)
     @Operation(summary = "Aperçu des diocèses du responsable",
-            description = "Réservé au niveau 5 (Évêque). Totaux des diocèses dont le clergé du compte est responsable (le clergé "
+            description = "Réservé au niveau 1 (Évêque). Totaux des diocèses dont le clergé du compte est responsable (le clergé "
                     + "est compté une seule fois) et statistiques de chacun. Éléments supprimés (etat = -1) exclus.")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponse(responseCode = "200", description = "Aperçu des diocèses du responsable (totaux à 0 s'il n'en a aucun)")
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     public ApercuHierarchieDTO getApercu(@Parameter(hidden = true) @AuthenticationPrincipal UtilisateurConnecte utilisateur) {
         return tableauBordService.getApercu(autorisationService.dioceses(utilisateur));
     }

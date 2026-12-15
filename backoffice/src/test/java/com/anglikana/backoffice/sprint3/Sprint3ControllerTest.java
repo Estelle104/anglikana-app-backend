@@ -31,6 +31,7 @@ import com.anglikana.backoffice.repository.UtilisateurRepository;
 import com.anglikana.backoffice.security.AutorisationService;
 import com.anglikana.backoffice.security.EntiteProtegee;
 import com.anglikana.backoffice.security.WithUtilisateurConnecte;
+import com.anglikana.backoffice.service.ClergeImportService;
 import com.anglikana.backoffice.service.CustomUserDetailsService;
 import com.anglikana.backoffice.service.HierarchieService;
 import com.anglikana.backoffice.service.JwtService;
@@ -85,6 +86,7 @@ class Sprint3ControllerTest {
     @MockitoBean private UtilisateurRepository utilisateurRepository;
     @MockitoBean private JwtService jwtService;
     @MockitoBean private CustomUserDetailsService userDetailsService;
+    @MockitoBean private ClergeImportService clergeImportService;
 
     private void chaine(EntiteProtegee entite, int id, Integer... responsables) {
         when(perimetreRepository.chaineResponsables(entite, id)).thenReturn(Optional.of(Arrays.asList(responsables)));
@@ -118,7 +120,7 @@ class Sprint3ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 10, niveau = 4)
+    @WithUtilisateurConnecte(clergeId = 10, niveau = 2)
     void archidiacreModifieSaRegionSansEtreResponsableDuDiocese() throws Exception {
         chaine(EntiteProtegee.REGION, 1, 10, 1);
         when(regionRepository.findById(1)).thenReturn(Optional.of(
@@ -131,7 +133,7 @@ class Sprint3ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 10, niveau = 4)
+    @WithUtilisateurConnecte(clergeId = 10, niveau = 2)
     void archidiacreNePeutPasDeplacerSaRegionHorsDeSonPerimetre() throws Exception {
         chaine(EntiteProtegee.REGION, 1, 10, 1);
         chaine(EntiteProtegee.DIOCESE, 2, 2);
@@ -162,18 +164,18 @@ class Sprint3ControllerTest {
                 .andExpect(status().isForbidden());
     }
 
-    // ------------------------------------------------------------------ Opérations de niveau 5
+    // ------------------------------------------------------------------ Opérations de niveau 1
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 10, niveau = 4)
-    void creationDeDioceseRefuseeSousLeNiveauCinq() throws Exception {
+    @WithUtilisateurConnecte(clergeId = 10, niveau = 2)
+    void creationDeDioceseRefuseeHorsDuNiveauUn() throws Exception {
         mockMvc.perform(post("/api/dioceses").contentType(MediaType.APPLICATION_JSON).content("{\"nom\": \"Nouveau\"}"))
                 .andExpect(status().isForbidden());
         verify(dioceseRepository, never()).save(any());
     }
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 1, niveau = 5)
+    @WithUtilisateurConnecte(clergeId = 1, niveau = 1)
     void creationDeDioceseParUnEveque() throws Exception {
         when(dioceseRepository.save(any(Diocese.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -205,7 +207,7 @@ class Sprint3ControllerTest {
     // ------------------------------------------------------------------ Suppression logique
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 1, niveau = 5)
+    @WithUtilisateurConnecte(clergeId = 1, niveau = 1)
     void suppressionRefuseeTantQuUneFilleDirecteEstActive() throws Exception {
         chaine(EntiteProtegee.REGION, 1, 1, 1);
         when(regionRepository.existsById(1)).thenReturn(true);
@@ -229,7 +231,7 @@ class Sprint3ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 1, niveau = 5)
+    @WithUtilisateurConnecte(clergeId = 1, niveau = 1)
     void suppressionDUnClergeEncoreResponsableRefusee() throws Exception {
         when(clergeRepository.existsById(3)).thenReturn(true);
         when(paroisseRepository.existsByResponsableId(3)).thenReturn(true);
@@ -239,7 +241,7 @@ class Sprint3ControllerTest {
     }
 
     @Test
-    @WithUtilisateurConnecte(clergeId = 1, niveau = 5)
+    @WithUtilisateurConnecte(clergeId = 1, niveau = 1)
     void suppressionDUnClergeSansResponsabilite() throws Exception {
         when(clergeRepository.existsById(6)).thenReturn(true);
 

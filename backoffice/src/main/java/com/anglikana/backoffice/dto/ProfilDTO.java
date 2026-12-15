@@ -11,8 +11,8 @@ public class ProfilDTO {
     private String nomUtilisateur;
     private ClergeDTO clerge;
     private String role;
-    /** 5 = Évêque ... 1 = Katekista, 0 sans rôle. */
-    private int niveau;
+    /** 1 = Évêque (le plus haut), 2 = Archidiacre, 3 = Doyen, 4 = Presbytère, 5 = Katekista, 6 = Diacre ; null sans rôle. */
+    private Integer niveau;
     private List<ReferenceEntiteDTO> racines;
 
     public String getNomUtilisateur() { return nomUtilisateur; }
@@ -24,8 +24,8 @@ public class ProfilDTO {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
 
-    public int getNiveau() { return niveau; }
-    public void setNiveau(int niveau) { this.niveau = niveau; }
+    public Integer getNiveau() { return niveau; }
+    public void setNiveau(Integer niveau) { this.niveau = niveau; }
 
     public List<ReferenceEntiteDTO> getRacines() { return racines; }
     public void setRacines(List<ReferenceEntiteDTO> racines) { this.racines = racines; }

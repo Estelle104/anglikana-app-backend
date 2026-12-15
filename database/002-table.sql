@@ -1,14 +1,16 @@
 -- =========================================================
 -- TABLE : ROLE
 -- =========================================================
--- niveau : 5 = Évêque (diocèse) ... 1 = Katekista (église). Il porte les droits applicatifs.
+-- niveau : 1 = Évêque (diocèse, administrateur), 2 = Archidiacre, 3 = Doyen, 4 = Presbytère,
+-- 5 = Katekista (église), 6 = Diacre. Plus le niveau est grand, plus l'accès est restreint.
+-- Il porte les droits applicatifs.
 CREATE TABLE role (
     id          SERIAL PRIMARY KEY,
     nom         VARCHAR(100) NOT NULL,
     niveau      INT NOT NULL,
     description TEXT,
     CONSTRAINT uk_role_niveau UNIQUE (niveau),
-    CONSTRAINT ck_role_niveau CHECK (niveau BETWEEN 1 AND 5)
+    CONSTRAINT ck_role_niveau CHECK (niveau >= 1)
 );
 
 -- =========================================================

@@ -21,6 +21,9 @@ public @interface WithUtilisateurConnecte {
     /** Clergé lié au compte ; une valeur négative signifie « sans clergé ». */
     int clergeId() default 1;
 
-    /** 5 = Évêque ... 1 = Katekista, 0 sans rôle. */
-    int niveau() default 5;
+    /**
+     * 1 = Évêque (le plus haut) ... 5 = Katekista, 6 = Diacre ;
+     * {@link UtilisateurConnecte#SANS_NIVEAU} sans rôle.
+     */
+    int niveau() default 1;
 }

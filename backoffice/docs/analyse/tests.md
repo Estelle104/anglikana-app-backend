@@ -22,12 +22,12 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 | `PasswordEncoderTest` | unitaire | 1 | Affiche un hash BCrypt (aucune assertion) |
 | `mapper/GeometrieMapperTest` | unitaire | 10 | Règles de `GeometrieMapper` : WGS 84, trous, MultiPolygon d'une ou plusieurs parties, correction, anneau mal formé, couche hors WGS 84 |
 | `service/TableauBordServiceTest` | unitaire, mocks Mockito | 6 | `versStatistiques`, choix de `niveauEnfants`, tri et regroupement du clergé, entité inexistante |
-| `sprint2/Sprint2ControllerTest` | `@WebMvcTest` + `@Import(SecurityConfig, MethodSecurityConfig, AutorisationService)` | 26 | Routes d'enfants, `carteQgis` en CRUD, tableau de bord (codes `400`/`403`/`404`, anonyme, hors périmètre, aperçu limité aux diocèses du responsable), géographie (paramètres, `403` sans authentification ou sous le niveau 5, import) |
+| `sprint2/Sprint2ControllerTest` | `@WebMvcTest` + `@Import(SecurityConfig, MethodSecurityConfig, AutorisationService)` | 26 | Routes d'enfants, `carteQgis` en CRUD, tableau de bord (codes `400`/`403`/`404`, anonyme, hors périmètre, aperçu limité aux diocèses du responsable), géographie (paramètres, `403` sans authentification ou hors du niveau 1, import) |
 | `sprint2/Sprint2PostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 19 | Agrégations SQL, chaîne hiérarchique, tableau de bord de chaque niveau, aperçu restreint à des diocèses, routes d'enfants, `ST_Covers` (frontière incluse), hors zone, import QGIS, recherche sans accents |
 | `sprint2/JeuDonneesHierarchie` | jeu de données | — | Arbre isolé : 1 diocèse, 2 régions, 2 districts, 2 paroisses, 4 églises placées dans, sur et hors d'un carré de référence, 2 ressources ; responsables A, B, C, X |
-| `security/PerimetreAuthorizationManagerTest` | unitaire, mock de `PerimetreRepository` | 15 | `@LevelRequired`, responsable direct, cascade, hors périmètre, anonyme, compte désactivé, entité introuvable (`404`), `id` nul, entité calculée (`entityExpression`), cibles multiples |
+| `security/PerimetreAuthorizationManagerTest` | unitaire, mock de `PerimetreRepository` | 17 | `@LevelRequired` (échelle inversée, Diacre refusé, compte sans rôle limité à `TOUT_COMPTE`), responsable direct, cascade, hors périmètre, anonyme, compte désactivé, entité introuvable (`404`), `id` nul, entité calculée (`entityExpression`), cibles multiples |
 | `security/WithUtilisateurConnecte` (+ `…Factory`) | annotation de test | — | Place un `UtilisateurConnecte` (`clergeId`, `niveau`) dans le contexte, à la place de `@WithMockUser` |
-| `sprint3/Sprint3ControllerTest` | `@WebMvcTest` + `HierarchieService` réel | 17 | Doyen dans et hors de son district, changement de diocèse d'une région, parent absent (`403`) ou introuvable (`404`), opérations de niveau 5, `/register` public (`201` sans jeton, `409` nom pris), refus `409`, suppression logique, `/api/moi`, lectures publiques |
+| `sprint3/Sprint3ControllerTest` | `@WebMvcTest` + `HierarchieService` réel | 17 | Doyen dans et hors de son district, changement de diocèse d'une région, parent absent (`403`) ou introuvable (`404`), opérations de niveau 1, `/register` public (`201` sans jeton, `409` nom pris), refus `409`, suppression logique, `/api/moi`, lectures publiques |
 | `sprint3/Sprint3PostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 8 | `chaineResponsables`, `racines`, suppression logique (`etat = -1`) ignorée par JPA, statistiques, géographie et périmètre ; seules les filles directes comptent ; clergé responsable puis supprimé |
 
 **Configuration de `Sprint2PostgisIntegrationTest`** :
@@ -52,7 +52,10 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 
 - Prérequis de `BackofficeApplicationTests` et des deux suites `*PostgisIntegrationTest` : une base
   PostgreSQL/PostGIS accessible à l'URL de `application.properties` (`localhost:5432`), avec les
-  migrations V2 et V3 appliquées ([generalite.md](generalite.md)).
+  migrations V2 à V5 appliquées ([generalite.md](generalite.md)).
+- Le 2026-12-15, 145 tests passent sur une base neuve construite par `database/`, lancés dans le
+  conteneur `maven:3.9-eclipse-temurin-21` (réseau hôte, `SPRING_DATASOURCE_URL` surchargée) : aucun
+  JDK 21 avec `javac` n'est installé sur le poste de développement.
 - Le 2026-11-22, les tests passent sur une base neuve construite par `database/` (comptes de test
   compris). Le 2026-11-20, ils avaient aussi été joués après V2 et V3.
   Ils ont été lancés dans un conteneur JDK 21, avec `SPRING_DATASOURCE_URL` qui pointe sur
@@ -72,6 +75,8 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
   sécurité sont dans un paquet de domaine (`security/`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Échelle des niveaux inversée (V5) : tests convertis (niveau 1 = Évêque), deux tests ajoutés à `PerimetreAuthorizationManagerTest` (Diacre refusé, compte sans rôle) ; prérequis V2 à V5 ; 145 tests.
 
 2026-11-22 — Retrait d'`OutilControllerTest` (endpoint temporaire supprimé) ; 104 tests.
 

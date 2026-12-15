@@ -92,15 +92,15 @@ public class DioceseController {
     }
 
     @PostMapping
-    @LevelRequired(5)
+    @LevelRequired(1)
     @Operation(summary = "Créer un diocèse",
-            description = "Réservé au niveau 5 (Évêque). carteQgis, si fournie, doit être un GeoJSON Polygon d'un seul tenant en WGS 84.")
+            description = "Réservé au niveau 1 (Évêque). carteQgis, si fournie, doit être un GeoJSON Polygon d'un seul tenant en WGS 84.")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponse(responseCode = "201", description = "Diocèse créé",
             content = @Content(schema = @Schema(implementation = DioceseDTO.class)))
     @ApiResponse(responseCode = "400", description = "Carte QGIS invalide (message explicatif)",
             content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class)))
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     public ResponseEntity<?> create(@RequestBody DioceseDTO dto) {
         Diocese diocese = new Diocese();
         try {

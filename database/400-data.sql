@@ -2,13 +2,16 @@
 -- =========================================================
 -- DATA : ROLE
 -- =========================================================
--- id = niveau ; 5 = le plus haut. Les droits viennent du niveau et des responsable_id.
+-- id = niveau : numérotation des fichiers d'import (colonne role_id du clergé).
+-- niveau 1 = le plus haut (Évêque, administrateur) ; plus le niveau est grand, plus l'accès est
+-- restreint. Les droits viennent du niveau et des responsable_id.
 INSERT INTO role (id, nom, niveau, description) VALUES
-(1, 'Katekista', 1, 'Responsable d''une église'),
-(2, 'Presbytère', 2, 'Responsable d''une paroisse'),
+(1, 'Évêque', 1, 'Responsable d''un diocèse'),
+(2, 'Archidiacre', 2, 'Responsable d''une région'),
 (3, 'Doyen', 3, 'Responsable d''un district'),
-(4, 'Archidiacre', 4, 'Responsable d''une région'),
-(5, 'Évêque', 5, 'Responsable d''un diocèse');
+(4, 'Presbytère', 4, 'Responsable d''une paroisse'),
+(5, 'Katekista', 5, 'Responsable d''une église'),
+(6, 'Diacre', 6, 'Diacre, sans droit d''administration');
 
 -- =========================================================
 -- DATA : CLERGE
@@ -17,14 +20,14 @@ INSERT INTO role (id, nom, niveau, description) VALUES
 -- 8 : aucune responsabilité ni compte (test de suppression d'un clergé et de création de compte).
 -- =========================================================
 INSERT INTO clerge (id, nom, prenom, date_naissance, hierarchie, telephone, email, role_id) VALUES
-(1, 'Rakoto', 'Jean', '1980-05-12', 'Prêtre', '+261 34 12 345 67', 'jean.rakoto@eglise.mg', 5),
-(2, 'Randria', 'Marie', '1985-02-20', 'Diacre', '+261 34 22 456 78', 'marie.randria@eglise.mg', 5),
+(1, 'Rakoto', 'Jean', '1980-05-12', 'Prêtre', '+261 34 12 345 67', 'jean.rakoto@eglise.mg', 1),
+(2, 'Randria', 'Marie', '1985-02-20', 'Diacre', '+261 34 22 456 78', 'marie.randria@eglise.mg', 1),
 (3, 'Andriamihaja', 'Paul', '1975-11-08', 'Curé', '+261 34 33 567 89', 'paul.andria@eglise.mg', 3),
 (4, 'Rabe', 'Benoît', '1988-09-15', 'Prêtre', '+261 34 44 678 90', 'benoit.rabe@eglise.mg', 3),
-(5, 'Rasolonjatovo', 'Claire', '1990-06-11', 'Diaconesse', '+261 34 55 789 01', 'claire.rasolon@eglise.mg', 1),
-(6, 'Ravelojaona', 'Michel', '1970-03-22', 'Archidiacre', '+261 34 66 890 12', 'michel.ravelo@eglise.mg', 4),
-(7, 'Rakotondrabe', 'Hery', '1982-08-30', 'Prêtre', '+261 34 77 901 23', 'hery.rakotondrabe@eglise.mg', 2),
-(8, 'Razafy', 'Lalao', '1995-01-17', 'Catéchiste', '+261 34 88 012 34', 'lalao.razafy@eglise.mg', 1);
+(5, 'Rasolonjatovo', 'Claire', '1990-06-11', 'Diaconesse', '+261 34 55 789 01', 'claire.rasolon@eglise.mg', 5),
+(6, 'Ravelojaona', 'Michel', '1970-03-22', 'Archidiacre', '+261 34 66 890 12', 'michel.ravelo@eglise.mg', 2),
+(7, 'Rakotondrabe', 'Hery', '1982-08-30', 'Prêtre', '+261 34 77 901 23', 'hery.rakotondrabe@eglise.mg', 4),
+(8, 'Razafy', 'Lalao', '1995-01-17', 'Catéchiste', '+261 34 88 012 34', 'lalao.razafy@eglise.mg', 5);
 
 -- =========================================================
 -- DATA : DIOCESE

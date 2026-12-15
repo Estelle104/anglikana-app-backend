@@ -90,9 +90,9 @@ public class GeographieController {
     }
 
     @PutMapping("/{niveau}/limites")
-    @LevelRequired(5)
+    @LevelRequired(1)
     @Operation(summary = "Importer les limites d'un niveau depuis QGIS",
-            description = "Réservé au niveau 5 (Évêque). Corps : FeatureCollection GeoJSON exportée de QGIS en EPSG:4326, chaque feature portant "
+            description = "Réservé au niveau 1 (Évêque). Corps : FeatureCollection GeoJSON exportée de QGIS en EPSG:4326, chaque feature portant "
                     + "la propriété « id » de la zone. Chaque géométrie doit être un Polygon (ou MultiPolygon d'une seule partie). "
                     + "Les features refusées sont listées dans « erreurs » sans bloquer les autres ; les id absents de la base (ou supprimés, etat = -1) dans « idsInconnus ».")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
@@ -100,7 +100,7 @@ public class GeographieController {
             content = @Content(schema = @Schema(implementation = ImportLimitesResultatDTO.class)))
     @ApiResponse(responseCode = "400", description = "Niveau inconnu, ou corps qui n'est pas une FeatureCollection",
             content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class)))
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     public ResponseEntity<?> importerLimites(@Parameter(description = DESCRIPTION_NIVEAU) @PathVariable String niveau, @RequestBody ImportLimitesRequest request) {
         Optional<NiveauHierarchique> niveauOptionnel = niveauGeographique(niveau);
         if (niveauOptionnel.isEmpty()) {

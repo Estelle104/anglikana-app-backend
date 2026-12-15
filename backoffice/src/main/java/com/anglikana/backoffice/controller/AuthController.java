@@ -51,7 +51,8 @@ public class AuthController {
     @PostMapping("/login")
     @Operation(summary = "Se connecter",
             description = "Vérifie le nom d'utilisateur et le mot de passe, puis renvoie un jeton JWT (validité : jwt.expiration, 24 h par défaut). "
-                    + "Le rôle (nom) et le niveau (5 = Évêque ... 1 = Katekista, 0 sans rôle) sont ceux du clergé lié au compte. "
+                    + "Le rôle (nom) et le niveau (1 = Évêque, le plus haut, ... 5 = Katekista, 6 = Diacre ; null sans rôle) sont ceux du clergé lié au compte. "
+                    + "Plus le niveau est grand, plus l'accès est restreint. "
                     + "Envoyer ensuite le jeton dans l'en-tête Authorization: Bearer <jeton> (bouton « Authorize »).")
     @ApiResponse(responseCode = "200", description = "Connexion réussie",
             content = @Content(schema = @Schema(implementation = LoginResponse.class)))
@@ -71,7 +72,7 @@ public class AuthController {
             String role = utilisateur.getRoleNom();
             String token = jwtService.generateToken(utilisateur.getUsername(), role);
 
-            return ResponseEntity.ok(new LoginResponse(token, utilisateur.getUsername(), role, utilisateur.getNiveau()));
+            return ResponseEntity.ok(new LoginResponse(token, utilisateur.getUsername(), role, utilisateur.getNiveauRole()));
 
         } catch (BadCredentialsException e) {
             return ResponseEntity.status(401).body("Nom d'utilisateur ou mot de passe incorrect");
