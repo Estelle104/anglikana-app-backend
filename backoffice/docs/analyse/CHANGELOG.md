@@ -194,3 +194,13 @@ retirées, `ressource.csv` numéroté : simulation et import réel sans erreur (
 Écart constaté : `400-data.sql` entièrement commenté, donc aucune donnée ni aucun compte sur une base
 neuve ; premier compte de niveau 1 à prévoir. Tests rendus indépendants du jeu de démonstration ;
 188 tests.
+
+## 2026-12-16 — Docker : scripts SQL et sources copiés dans les images
+Fichiers impactés : `generalite.md`, `stack-technique.md`.
+
+Docker Desktop ne partage pas le disque externe du projet : les montages `./database` et
+`./backoffice:/app` arrivaient vides (backend sans `pom.xml`, base sans table). Nouveau
+`database/Dockerfile` (PostGIS + `database/*.sql`) ; le backend utilise les sources de son image ;
+seul `~/.m2` reste monté. Plus de rechargement à chaud : `docker compose up -d --build` après une
+modification, et `down -v` avant pour un script SQL. Vérifié par `down -v` puis `up --build` (19 tables)
+et un import de `data/` sans erreur (438 lignes créées).

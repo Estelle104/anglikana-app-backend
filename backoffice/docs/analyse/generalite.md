@@ -58,12 +58,17 @@ En Docker, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASO
 **Variables d'environnement** (`.env`, non versionné ; modèle `.env.example`) : `POSTGRES_DB`,
 `POSTGRES_USER`, `POSTGRES_PASSWORD`, `JWT_SECRET` (clé base64 d'au moins 256 bits).
 
-**Docker** (`docker-compose.yml`, `backoffice/Dockerfile`) : deux conteneurs, `eem-database`
-(PostGIS, port hôte 5434) et `eem-backend` (`mvn spring-boot:run`, code monté, DevTools). Détail des
+**Docker** (`docker-compose.yml`, `backoffice/Dockerfile`, `database/Dockerfile`) : deux conteneurs,
+`eem-database` (PostGIS avec les scripts `database/*.sql` copiés dans l'image, port hôte 5434) et
+`eem-backend` (`mvn spring-boot:run` sur les sources copiées dans l'image, sans montage du code ni
+rechargement à chaud depuis le 2026-12-16). Après une modification du code : `docker compose up -d
+--build`. Détail des
 images, ports, volumes et commandes : [stack-technique.md §9](stack-technique.md).
 
-**Scripts SQL de `database/`** : ils sont montés sur `/docker-entrypoint-initdb.d`, donc exécutés par
-ordre alphabétique, **uniquement à la création du volume** `eem-postgres-data`.
+**Scripts SQL de `database/`** : ils sont copiés par `database/Dockerfile` dans
+`/docker-entrypoint-initdb.d`, donc exécutés par ordre alphabétique, **uniquement à la création du
+volume** `eem-postgres-data`. Après une modification d'un script : `docker compose down -v` puis
+`up -d --build`.
 
 | Fichier | Plage | Contenu |
 |---|---|---|
@@ -123,6 +128,12 @@ refusé avec une ressource sans église.
   (commentaire de `docker-compose.yml`).
 - **Healthcheck `pg_isready -h localhost`** : la base n'est annoncée prête qu'une fois les scripts
   `database/` exécutés, donc le backend ne démarre pas sur une base vide.
+- **Scripts SQL et sources copiés dans les images, pas montés** (2026-12-16) : Docker Desktop (Linux)
+  ne partage pas les dossiers hors de sa liste de partage, comme ce projet sur un disque externe sous
+  `/run/media`. Un tel montage arrive **vide**, sans erreur : le backend ne trouvait pas son `pom.xml`
+  (« No plugin found for prefix 'spring-boot' »), et la base était créée sans table. Le contexte de
+  build, lui, est envoyé par l'API Docker et fonctionne partout. Ce choix coûte le rechargement à chaud
+  du code.
 - **Valeurs locales dans `application.properties`** et valeurs Docker par variables d'environnement :
   le lancement hors Docker reste possible sans `.env`.
 
@@ -161,6 +172,8 @@ refusé avec une ressource sans église.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-16 — Docker : scripts SQL (`database/Dockerfile`) et sources du backend copiés dans les images au lieu d'être montés (Docker Desktop ne partage pas le disque externe) ; plus de rechargement à chaud.
 
 2026-12-15 — Migration V6 (ressource : église et type facultatifs) ; `002-table.sql` aligné ; écart : `400-data.sql` entièrement commenté.
 
