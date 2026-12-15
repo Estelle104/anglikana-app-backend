@@ -68,6 +68,7 @@ ordre alphabétique, **uniquement à la création du volume** `eem-postgres-data
 |---|---|---|
 | `001-init.sql` | 0xx — initialisation | Extensions `postgis` (types `GEOMETRY`) et `unaccent` (recherche sans accents) |
 | `002-table.sql` | 0xx — tables | `role`, `clerge`, `diocese`, `region`, `district`, `paroisse`, `eglise`, `horaire_culte`, `type_ressource`, `ressource`, `utilisateur`, `contribution`, `photo` ; contraintes `fk_<table>_<cible>` en bas de chaque `CREATE TABLE` ; colonne `etat` (`ck_<table>_etat`) sur `clerge` et les tables de la hiérarchie et des ressources ; `role.niveau` NOT NULL, UNIQUE, `>= 1` (1 = le plus haut) |
+| `003-technique.sql` | 0xx — tables techniques | Historique des imports : `import_job`, `import_fichier`, `import_erreur` ; un seul import actif (`uk_import_job_actif`), une ligne par erreur identique (`uk_import_erreur`, `NULLS NOT DISTINCT`). Idempotent (`IF NOT EXISTS`) : peut aussi être lancé à la main sur une base existante ([module-import.md](module-import.md)) |
 | `300-index.sql` | 3xx — index | Index polymorphes (`photo`, `contribution`), index des clés étrangères hiérarchiques, index GIST sur `carte_qgis` et `eglise.localisation`, index partiels `idx_<table>_responsable_actif` (`WHERE etat = 1`) |
 | `400-data.sql` | 4xx — données | Jeu de démonstration : 6 rôles (Évêque 1 … Katekista 5, Diacre 6 ; id = niveau, numérotation des fichiers d'import), 8 membres du clergé, 2 diocèses, 2 régions, 2 districts, 2 paroisses, 2 églises localisées, horaires de culte, 2 types de ressource, 1 ressource, 7 comptes de test ; recalage des séquences (`setval`) |
 
@@ -151,6 +152,8 @@ de niveau 7.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Script `003-technique.sql` (tables d'historique des imports), exécuté après `002-table.sql`.
 
 2026-12-15 — Migration V5 (échelle des niveaux inversée : Évêque 1 … Diacre 6) ; `002-table.sql` (`niveau >= 1`) et `400-data.sql` alignés.
 

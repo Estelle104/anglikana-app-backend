@@ -16,6 +16,7 @@
 | [module-geographie.md](module-geographie.md) | Limites QGIS en GeoJSON, import d'une FeatureCollection, recherche sans accents, zone et églises dans ou hors zone (PostGIS), validation des polygones | `controller/GeographieController`, `service/GeographieService`, `repository/GeographieRepository`, `mapper/GeometrieMapper`, `dto/Zone*`, `dto/ImportLimites*`, `dto/EgliseLocaliseeDTO`, `dto/ResultatRechercheDTO`, `migrations/V2__*` |
 | [module-tableau-bord.md](module-tableau-bord.md) | Aperçu, tableau de bord et statistiques d'une entité, CTE `perimetre`, règles de comptage (clergé, descendants) | `controller/TableauBordController`, `service/TableauBordService`, `repository/HierarchieStatistiqueRepository`, `dto/ApercuHierarchieDTO`, `dto/TableauBordDTO`, `dto/NoeudHierarchiqueDTO`, `dto/StatistiquesEntiteDTO`, `dto/TotauxHierarchieDTO`, `dto/ReferenceEntiteDTO` |
 | [entites-sans-api.md](entites-sans-api.md) | Tables avec une entité mais sans contrôleur : `Role`, `HoraireCulte`, `Contribution`, `Photo` | `entity/{Role,HoraireCulte,Contribution,Photo}`, repositories correspondants |
+| [module-import.md](module-import.md) | Import généralisé des données par fichiers CSV : mapping fichier → table et ordre de traitement, lecture et contrôles des fichiers, historique des imports et de leurs erreurs, phases de mise en place | `database/003-technique.sql`, `entity/{ImportJob,ImportFichier,ImportErreur,StatutImport}`, repositories correspondants, `service/{TableImport,LecteurCsv,CollecteurErreursImport,ValeursImport,ImportCsvException,ClergeImportService}`, `repository/VerrouImportRepository`, `controller/ImportCsvExceptionHandler`, `dto/Import{Rapport,Erreur}DTO` |
 | [tests.md](tests.md) | Suites de tests, niveaux (unitaire, web, intégration PostGIS), prérequis, couverture | `backoffice/src/test/**` |
 | [CHANGELOG.md](CHANGELOG.md) | Journal des changements de la documentation (ajout en fin de fichier uniquement) | — |
 
@@ -43,6 +44,9 @@ détail y renvoient au lieu de dupliquer leur contenu.
   utilisateur) relève de [securite-authentification.md](securite-authentification.md).
 - Une entité de [entites-sans-api.md](entites-sans-api.md) qui reçoit un contrôleur rejoint le
   fichier de son domaine, ou un nouveau fichier créé sur validation.
+- L'**import par fichiers** de toutes les tables, clergé compris (règles par colonne, historique,
+  job), relève de [module-import.md](module-import.md). Le CRUD de chaque table reste dans le fichier
+  de son domaine ; la lecture des géométries WKT reste dans [module-geographie.md](module-geographie.md).
 - En cas de doute, signaler l'ambiguïté plutôt que trancher sans le dire.
 
 ## Protocole de lecture et d'écriture

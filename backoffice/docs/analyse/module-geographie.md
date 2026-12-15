@@ -87,6 +87,12 @@ Listes blanches : `table(niveau)` et `colonneRattachement(niveau)`. `echapperLik
     seul tenant, refusé sinon.
 
   Chaque refus lève une `IllegalArgumentException` avec un message en français.
+- `depuisWkt(String)` (sprint 4, fichiers d'import) : `POLYGON` WKT, ou `MULTIPOLYGON` d'une seule
+  partie. Mêmes règles que `depuisGeoJson` : d'un seul tenant, WGS 84, corrigé s'il est invalide. Un
+  texte vide donne `null` ([module-import.md](module-import.md)).
+- `pointDepuisWkt(String)` : `POINT(longitude latitude)` non vide, dans les bornes WGS 84 ; un texte
+  vide donne `null`.
+- Contrôle commun : des coordonnées `NaN` sont refusées.
 - `SRID_GPS = 4326` (constante publique). `EgliseController` n'utilise pas cette constante : il
   déclare sa propre constante privée `SRID_GPS = 4326` pour sa `GeometryFactory`.
 
@@ -120,7 +126,7 @@ Listes blanches : `table(niveau)` et `colonneRattachement(niveau)`. `echapperLik
 ## État actuel connu
 
 - Les cinq endpoints sont fonctionnels.
-- `GeometrieMapper` est couvert par `GeometrieMapperTest` (10 cas).
+- `GeometrieMapper` est couvert par `GeometrieMapperTest` (13 cas, dont 3 sur le WKT).
 - Le contrôleur est couvert par `Sprint2ControllerTest` : paramètres, `403` sans authentification ou
   sous le niveau 5.
 - L'exclusion des lignes supprimées (recherche, églises rattachées) est couverte par
@@ -138,6 +144,8 @@ Listes blanches : `table(niveau)` et `colonneRattachement(niveau)`. `echapperLik
   de `EgliseController`).
 
 ## Dernière mise à jour
+
+2026-12-15 — `GeometrieMapper.depuisWkt` et `pointDepuisWkt` pour l'import généralisé.
 
 2026-11-20 — Sprint 3 : import des limites réservé au niveau 5 ; filtre `etat = 1` dans toutes les requêtes spatiales et la recherche.
 

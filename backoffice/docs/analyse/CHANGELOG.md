@@ -116,3 +116,14 @@ Fichiers impactés : `securite-authentification.md`, `generalite.md`, `tests.md`
 `@LevelRequired(5)` à `@LevelRequired(1)`. `LevelRequired.TOUT_COMPTE` pour `/api/moi` ; un compte sans
 rôle n'a aucun autre accès et reçoit `niveau = null` dans les réponses. `002-table.sql` et
 `400-data.sql` alignés ; tests convertis (145 tests).
+
+## 2026-12-15 — Import généralisé, phase 2 : historique, lecture et mapping
+Fichiers impactés : `module-import.md` (créé), `INDEX.md`, `generalite.md`, `module-geographie.md`,
+`structure-backoffice.md`, `tests.md`.
+
+Nouveau fichier de détail `module-import.md` pour l'import généralisé : tables techniques de
+`003-technique.sql` (`import_job`, `import_fichier`, `import_erreur`, un seul import actif, une ligne par
+erreur identique), mapping `TableImport` (table détectée par l'en-tête, ordre de traitement de `role` à
+`photo`), `LecteurCsv.lireLot` (erreurs de fichier non bloquantes, table en double),
+`CollecteurErreursImport` par fichier, `ValeursImport`, et lecture WKT de `GeometrieMapper`. INDEX : ligne
+et règle de frontière de l'import. 185 tests.

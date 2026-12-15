@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -26,7 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -54,10 +52,7 @@ public class ClergeImportService {
 
     private static final DateTimeFormatter FORMAT_DATE =
             DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
-    private static final Pattern TELEPHONE = Pattern.compile("(?:0|\\+261)(3[2-9]\\d{7})");
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}");
-    private static final Pattern ESPACES = Pattern.compile("[\\s\\u00A0]+");
-    private static final Pattern MARQUES_DIACRITIQUES = Pattern.compile("\\p{M}+");
 
     static final String REGLE_OBLIGATOIRE = "Valeur obligatoire";
     static final String REGLE_DOUBLON_FICHIER = "Doublon dans le fichier";
@@ -305,62 +300,24 @@ public class ClergeImportService {
 
     // ------------------------------------------------------------------ Normalisation
 
-    /** Espaces de début et de fin retirés, espaces intérieurs réduits à un seul ; vide → null. */
+    /** Voir {@link ValeursImport#normaliserTexte}. */
     static String normaliserTexte(String valeur) {
-        if (valeur == null) {
-            return null;
-        }
-        String texte = ESPACES.matcher(valeur).replaceAll(" ").strip();
-        return texte.isEmpty() ? null : texte;
+        return ValeursImport.normaliserTexte(valeur);
     }
 
-    /** Forme de comparaison : sans accents, en minuscules, espaces réduits ; null → "". */
+    /** Voir {@link ValeursImport#cleComparaison}. */
     static String cleComparaison(String valeur) {
-        String texte = normaliserTexte(valeur);
-        if (texte == null) {
-            return "";
-        }
-        String sansAccents = MARQUES_DIACRITIQUES.matcher(Normalizer.normalize(texte, Normalizer.Form.NFD))
-                .replaceAll("");
-        return sansAccents.toLowerCase(Locale.ROOT);
+        return ValeursImport.cleComparaison(valeur);
     }
 
-    /**
-     * Mobile malgache (préfixe 032 à 039), saisi en 034 12 345 67 ou +261 34 12 345 67, espaces
-     * libres, mis sous la forme +261 34 12 345 67.
-     *
-     * @return null si le numéro n'a pas ce format
-     */
+    /** Voir {@link ValeursImport#normaliserTelephone}. */
     static String normaliserTelephone(String valeur) {
-        if (valeur == null) {
-            return null;
-        }
-        Matcher matcher = TELEPHONE.matcher(ESPACES.matcher(valeur).replaceAll(""));
-        if (!matcher.matches()) {
-            return null;
-        }
-        String n = matcher.group(1);
-        return "+261 " + n.substring(0, 2) + " " + n.substring(2, 4) + " " + n.substring(4, 7) + " " + n.substring(7);
+        return ValeursImport.normaliserTelephone(valeur);
     }
 
-    /**
-     * Chiffres d'un numéro, préfixe national remplacé par 261, pour comparer des numéros saisis
-     * dans des formats différents (ceux déjà en base ne sont pas tous normalisés).
-     *
-     * @return null si le numéro est vide
-     */
+    /** Voir {@link ValeursImport#chiffresTelephone}. */
     static String chiffresTelephone(String valeur) {
-        if (valeur == null) {
-            return null;
-        }
-        String chiffres = valeur.replaceAll("\\D", "");
-        if (chiffres.isEmpty()) {
-            return null;
-        }
-        if (chiffres.length() == 10 && chiffres.startsWith("0")) {
-            return "261" + chiffres.substring(1);
-        }
-        return chiffres;
+        return ValeursImport.chiffresTelephone(valeur);
     }
 
     /** Ligne contrôlée et membre du clergé qu'elle créera. */

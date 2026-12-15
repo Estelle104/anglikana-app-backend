@@ -20,7 +20,11 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 | `BackofficeApplicationTests` | `@SpringBootTest` | 1 | Démarrage du contexte complet (base requise) |
 | `JwtServiceTest` | unitaire | 1 | Jeton expiré rejeté sans exception (`extractUsername` = `null`, `isTokenValid` = faux) |
 | `PasswordEncoderTest` | unitaire | 1 | Affiche un hash BCrypt (aucune assertion) |
-| `mapper/GeometrieMapperTest` | unitaire | 10 | Règles de `GeometrieMapper` : WGS 84, trous, MultiPolygon d'une ou plusieurs parties, correction, anneau mal formé, couche hors WGS 84 |
+| `mapper/GeometrieMapperTest` | unitaire | 13 | Règles de `GeometrieMapper` : WGS 84, trous, MultiPolygon d'une ou plusieurs parties, correction, anneau mal formé, couche hors WGS 84 ; lecture WKT (POLYGON, MULTIPOLYGON d'une partie, POINT, refus) |
+| `service/TableImportTest` | unitaire | 8 | Détection des 11 en-têtes réels de `data/`, ordre libre des colonnes, ensembles distincts, ordre de traitement, références vers des tables antérieures, id facultatif des feuilles, table la plus proche |
+| `service/LecteurCsvTest` | unitaire | 11 | `lireLot` : table détectée, en-tête en majuscules et BOM, tri par ordre de traitement, erreurs de fichier non bloquantes (extension, vide, taille, encodage, guillemets, en-tête absent, répété ou inconnu, trop de lignes), table fournie deux fois, ligne au mauvais nombre de champs |
+| `service/CollecteurErreursImportTest` | unitaire | 6 | Erreurs identiques regroupées en une ligne avec plages, erreur de fichier, fusion de collecteurs, usage sans fichier |
+| `service/ValeursImportTest` | unitaire | 7 | Normalisation du texte, comparaison sans accents, téléphone, entier, dates strictes, heures, e-mail, URL |
 | `service/TableauBordServiceTest` | unitaire, mocks Mockito | 6 | `versStatistiques`, choix de `niveauEnfants`, tri et regroupement du clergé, entité inexistante |
 | `sprint2/Sprint2ControllerTest` | `@WebMvcTest` + `@Import(SecurityConfig, MethodSecurityConfig, AutorisationService)` | 26 | Routes d'enfants, `carteQgis` en CRUD, tableau de bord (codes `400`/`403`/`404`, anonyme, hors périmètre, aperçu limité aux diocèses du responsable), géographie (paramètres, `403` sans authentification ou hors du niveau 1, import) |
 | `sprint2/Sprint2PostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 19 | Agrégations SQL, chaîne hiérarchique, tableau de bord de chaque niveau, aperçu restreint à des diocèses, routes d'enfants, `ST_Covers` (frontière incluse), hors zone, import QGIS, recherche sans accents |
@@ -28,6 +32,7 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 | `security/PerimetreAuthorizationManagerTest` | unitaire, mock de `PerimetreRepository` | 17 | `@LevelRequired` (échelle inversée, Diacre refusé, compte sans rôle limité à `TOUT_COMPTE`), responsable direct, cascade, hors périmètre, anonyme, compte désactivé, entité introuvable (`404`), `id` nul, entité calculée (`entityExpression`), cibles multiples |
 | `security/WithUtilisateurConnecte` (+ `…Factory`) | annotation de test | — | Place un `UtilisateurConnecte` (`clergeId`, `niveau`) dans le contexte, à la place de `@WithMockUser` |
 | `sprint3/Sprint3ControllerTest` | `@WebMvcTest` + `HierarchieService` réel | 17 | Doyen dans et hors de son district, changement de diocèse d'une région, parent absent (`403`) ou introuvable (`404`), opérations de niveau 1, `/register` public (`201` sans jeton, `409` nom pris), refus `409`, suppression logique, `/api/moi`, lectures publiques |
+| `sprint4/ImportHistoriquePostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 5 | Tables de `003-technique.sql` : historique avec fichiers et erreurs regroupées, un seul import actif, import terminé puis nouveau, erreur identique refusée même sans colonne, suppression en cascade |
 | `sprint3/Sprint3PostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 8 | `chaineResponsables`, `racines`, suppression logique (`etat = -1`) ignorée par JPA, statistiques, géographie et périmètre ; seules les filles directes comptent ; clergé responsable puis supprimé |
 
 **Configuration de `Sprint2PostgisIntegrationTest`** :
@@ -52,10 +57,14 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 
 - Prérequis de `BackofficeApplicationTests` et des deux suites `*PostgisIntegrationTest` : une base
   PostgreSQL/PostGIS accessible à l'URL de `application.properties` (`localhost:5432`), avec les
-  migrations V2 à V5 appliquées ([generalite.md](generalite.md)).
+  migrations V2 à V5 et `003-technique.sql` appliqués ([generalite.md](generalite.md)).
 - Le 2026-12-15, 145 tests passent sur une base neuve construite par `database/`, lancés dans le
   conteneur `maven:3.9-eclipse-temurin-21` (réseau hôte, `SPRING_DATASOURCE_URL` surchargée) : aucun
   JDK 21 avec `javac` n'est installé sur le poste de développement.
+- Le 2026-12-15 (phase 2 de l'import), 185 tests passent. Le montage Docker Desktop du disque externe
+  s'est montré instable : `target/` impossible à supprimer ou à créer depuis le conteneur. Les sources
+  sont donc montées en lecture seule et copiées dans le `/tmp` du conteneur
+  (`cp -r /app/pom.xml /app/src /tmp/b && cd /tmp/b && mvn test`).
 - Le 2026-11-22, les tests passent sur une base neuve construite par `database/` (comptes de test
   compris). Le 2026-11-20, ils avaient aussi été joués après V2 et V3.
   Ils ont été lancés dans un conteneur JDK 21, avec `SPRING_DATASOURCE_URL` qui pointe sur
@@ -75,6 +84,8 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
   sécurité sont dans un paquet de domaine (`security/`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Import généralisé, phase 2 : `TableImportTest`, `LecteurCsvTest`, `CollecteurErreursImportTest`, `ValeursImportTest`, `ImportHistoriquePostgisIntegrationTest`, WKT dans `GeometrieMapperTest` ; 185 tests ; lancement sur une copie des sources.
 
 2026-12-15 — Échelle des niveaux inversée (V5) : tests convertis (niveau 1 = Évêque), deux tests ajoutés à `PerimetreAuthorizationManagerTest` (Diacre refusé, compte sans rôle) ; prérequis V2 à V5 ; 145 tests.
 

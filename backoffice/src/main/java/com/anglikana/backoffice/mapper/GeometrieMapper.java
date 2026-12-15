@@ -6,10 +6,14 @@ import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.LinearRing;
+import org.locationtech.jts.geom.MultiPolygon;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.geom.util.GeometryFixer;
 import org.locationtech.jts.geom.util.PolygonExtracter;
+import org.locationtech.jts.io.ParseException;
+import org.locationtech.jts.io.WKTReader;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -88,6 +92,62 @@ public final class GeometrieMapper {
         return polygone.isValid() ? polygone : corriger(polygone);
     }
 
+    /**
+     * Carte à enregistrer à partir d'un texte WKT ({@code POLYGON((lon lat, ...))}, ou
+     * {@code MULTIPOLYGON} d'une seule partie), forme des fichiers d'import. Mêmes règles que
+     * {@link #depuisGeoJson} : d'un seul tenant, WGS 84, corrigée si invalide.
+     *
+     * @return null si le texte est vide
+     * @throws IllegalArgumentException si le texte n'est pas un polygone WKT d'un seul tenant en WGS 84
+     */
+    public static Polygon depuisWkt(String wkt) {
+        if (wkt == null || wkt.isBlank()) {
+            return null;
+        }
+        Geometry geometrie = lireWkt(wkt, "La carte QGIS doit être un POLYGON au format WKT");
+        Polygon polygone = switch (geometrie) {
+            case Polygon p -> p;
+            case MultiPolygon multi when multi.getNumGeometries() == 1 -> (Polygon) multi.getGeometryN(0);
+            case MultiPolygon multi -> throw new IllegalArgumentException("La zone doit être d'un seul tenant : la carte contient "
+                    + multi.getNumGeometries() + " parties (MultiPolygon)");
+            default -> throw new IllegalArgumentException("La carte QGIS doit être un POLYGON au format WKT");
+        };
+        if (polygone.isEmpty()) {
+            throw new IllegalArgumentException("La carte QGIS ne contient aucune surface");
+        }
+        verifierWgs84(polygone);
+        return polygone.isValid() ? polygone : corriger(polygone);
+    }
+
+    /**
+     * Point à enregistrer à partir d'un texte WKT {@code POINT(longitude latitude)}, forme des fichiers
+     * d'import.
+     *
+     * @return null si le texte est vide
+     * @throws IllegalArgumentException si le texte n'est pas un point WKT non vide en WGS 84
+     */
+    public static Point pointDepuisWkt(String wkt) {
+        if (wkt == null || wkt.isBlank()) {
+            return null;
+        }
+        String attendu = "La localisation doit être un POINT(longitude latitude) au format WKT";
+        if (!(lireWkt(wkt, attendu) instanceof Point point) || point.isEmpty()) {
+            throw new IllegalArgumentException(attendu);
+        }
+        verifierWgs84(point);
+        return point;
+    }
+
+    private static Geometry lireWkt(String wkt, String messageErreur) {
+        try {
+            Geometry geometrie = new WKTReader(FABRIQUE).read(wkt.strip());
+            geometrie.setSRID(SRID_GPS);
+            return geometrie;
+        } catch (ParseException | IllegalArgumentException e) {
+            throw new IllegalArgumentException(messageErreur);
+        }
+    }
+
     /** Corrige une géométrie invalide ; refusée si la correction la scinde en plusieurs surfaces. */
     private static Polygon corriger(Polygon invalide) {
         Geometry corrigee = GeometryFixer.fix(invalide);
@@ -146,6 +206,9 @@ public final class GeometrieMapper {
         if (emprise.getMinX() < -180 || emprise.getMaxX() > 180 || emprise.getMinY() < -90 || emprise.getMaxY() > 90) {
             throw new IllegalArgumentException(
                     "Coordonnées hors WGS 84 : exportez la couche QGIS en EPSG:4326 (longitude, latitude)");
+        }
+        if (Double.isNaN(emprise.getMinX()) || Double.isNaN(emprise.getMinY())) {
+            throw new IllegalArgumentException("Coordonnées invalides");
         }
     }
 
