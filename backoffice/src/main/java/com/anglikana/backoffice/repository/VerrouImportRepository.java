@@ -13,14 +13,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class VerrouImportRepository {
 
-    /**
-     * Clé du verrou des imports qui écrivent des données (import généralisé et import du clergé
-     * seul) : les deux écrivent dans {@code clerge}, une seule clé les sérialise entre eux.
-     */
+    /** Clé du verrou de l'import généralisé des données. */
     public static final long CLE_IMPORT_DONNEES = 4_001L;
-
-    /** Clé du verrou de l'import du clergé : celle de tous les imports de données. */
-    public static final long CLE_IMPORT_CLERGE = CLE_IMPORT_DONNEES;
 
     /*
      * pg_advisory_xact_lock renvoie le type SQL void, que Hibernate ne sait pas lire : le count(*)

@@ -155,7 +155,7 @@ d'import) : `Évêque` (1) … `Katekista` (5), `Diacre` (6). D'autres rôles pe
 | Créer un enfant (région, district, paroisse, église, ressource) | `@NeedAuthorisation(entity = <parent>, id = "#dto.<parent>Id") @CascadeAuthorised` |
 | Modifier ou supprimer une entité ou une ressource | `@NeedAuthorisation(entity = <entité>, id = "#id") @CascadeAuthorised` (diocèse : sans cascade, il n'a pas d'ancêtre) |
 | Changer de parent lors d'un `PUT` | en plus, `AutorisationService.verifier(<parent>, <nouveauId>, true)` dans le contrôleur |
-| Créer un diocèse, CRUD et import du clergé, `PUT /api/geographie/{niveau}/limites`, `GET /api/test/admin-only` | `@LevelRequired(1)` |
+| Créer un diocèse, CRUD du clergé, import généralisé (`POST`/`GET /api/imports…`, [module-import-jobs.md](module-import-jobs.md)), `PUT /api/geographie/{niveau}/limites`, `GET /api/test/admin-only` | `@LevelRequired(1)` |
 | `GET /api/tableau-bord/{niveau}/{id}` et `/statistiques` | `@NeedAuthorisation(entityExpression = "#niveau", id = "#id") @CascadeAuthorised` |
 | `GET /api/tableau-bord` (aperçu) | `@LevelRequired(1)`, limité aux diocèses dont le compte est responsable |
 | `GET /api/moi` | `@LevelRequired(LevelRequired.TOUT_COMPTE)` |
@@ -225,6 +225,10 @@ Détail des routes et de leurs réponses dans les fichiers de chaque domaine.
   le 2026-12-15 (inscription publique maintenue).
 - **`register` répond `500` dans deux cas** : `clergeId` absent (`findById(null)`), et clergé qui a déjà
   un compte (contrainte UNIQUE sur `utilisateur.clerge_id`).
+- **Aucun compte sur une base neuve** depuis que `400-data.sql` est entièrement commenté (constaté le
+  2026-12-15) : il n'y a ni rôle, ni clergé, ni utilisateur, et l'inscription publique exige un clergé
+  existant. Il faut créer un premier compte de niveau 1 (rôle Évêque, son clergé et un utilisateur)
+  avant de pouvoir lancer l'import des données.
 - **Comptes au mot de passe connu** chargés par `400-data.sql` sur toute base neuve, y compris en
   production.
 - **Rollback V3 approximatif** : `V3__sprint3_rbac_rollback.sql` fait les correspondances suivantes.
@@ -243,6 +247,10 @@ Détail des routes et de leurs réponses dans les fichiers de chaque domaine.
 - `PasswordEncoderTest` ne fait aucune assertion : il affiche un hash avec `System.out.println`.
 
 ## Dernière mise à jour
+
+2026-12-15 — Écart : base neuve sans aucun compte (`400-data.sql` commenté), premier compte de niveau 1 à prévoir.
+
+2026-12-15 — Tableau des accès : l'import généralisé (`/api/imports`, niveau 1) remplace l'import du clergé seul.
 
 2026-12-15 — Échelle des niveaux inversée (V5) : 1 = Évêque … 6 = Diacre, `@LevelRequired(n)` = `niveau <= n`, `TOUT_COMPTE`, compte sans rôle sans accès (`niveau` `null` dans les réponses).
 

@@ -79,6 +79,10 @@ class TableImportTest {
         }
         assertThat(TableImport.REGION.getReferences()).extracting(TableImport.Reference::table)
                 .containsExactly(TableImport.DIOCESE, TableImport.CLERGE);
+        // Depuis V6, une ressource peut n'avoir ni type ni église.
+        assertThat(TableImport.RESSOURCE.getReferences()).noneMatch(TableImport.Reference::obligatoire);
+        assertThat(TableImport.REGION.getReferences()).extracting(TableImport.Reference::obligatoire)
+                .containsExactly(true, false);
     }
 
     @Test

@@ -147,3 +147,50 @@ Fichiers impactés : `module-import.md`, `structure-backoffice.md`, `tests.md`.
 écriture des tables dans l'ordre (`ImportTableHandler.ecrire` et `lier`, `LiaisonImport`), annulation
 complète sur exception, simulation en lecture seule. Le réimport d'un lot reste bloqué par les
 doublons de ses tables de tête. 207 tests.
+
+## 2026-12-15 — Import généralisé, phase 5 : endpoint unique, jobs et historique
+Fichiers impactés : `module-import-jobs.md` (créé), `module-import.md`, `INDEX.md`,
+`securite-authentification.md`, `module-clerge.md`, `entites-sans-api.md`, `structure-backoffice.md`,
+`generalite.md`, `conventions-code.md`, `tests.md`.
+
+Endpoint unique `POST /api/imports` (`202` + `Location`), job asynchrone sur le pool `importExecutor`
+(contrôle des valeurs en parallèle), historique (`import_job`, `import_fichier`, `import_erreur`) et
+consultation paginée (`GET /api/imports`, `/{id}` avec `Retry-After`, `/{id}/erreurs`), reprise des
+imports interrompus au démarrage. Import du clergé seul retiré (`POST /api/clerges/imports`).
+`module-import.md` dépassant 300 lignes est découpé : le traitement y reste, l'exécution passe dans le
+nouveau `module-import-jobs.md` (ligne et règle de frontière dans l'INDEX). Conventions : collections
+paginées (`PageDTO`), journalisation d'un échec d'import. Document temporaire
+`backoffice/docs/audit-import-csv.md` supprimé (décision D11, sur validation). 186 tests.
+
+## 2026-12-15 — Découpage de conventions-code.md
+Fichiers impactés : `conventions-controleurs.md` (créé), `conventions-code.md`, `INDEX.md` ; hors du
+dossier : `CLAUDE.md`.
+
+`conventions-code.md` dépassait 300 lignes : son §7 (routes, squelette CRUD, sécurité, documentation
+Swagger) passe dans le nouveau fichier de référence `conventions-controleurs.md`, sur choix de
+l'utilisateur. Le §7 d'origine ne garde qu'un renvoi, pour conserver la numérotation. Au passage, les
+formules « niveau 5 (Évêque) » et `@LevelRequired(5)`, restées de l'échelle d'avant la V5, deviennent
+« niveau 1 » et `@LevelRequired(1)` ; ajout de `TOUT_COMPTE` et des en-têtes Swagger (`@Header`).
+`CLAUDE.md` (version 1.3) : exemple « Réservé au niveau 1 (Évêque) », renvoi Swagger vers
+`conventions-controleurs.md` §4, liste des fichiers de référence.
+
+## 2026-12-15 — Accès décrits avec l'échelle inversée (complément de la phase 1)
+Fichiers impactés : `module-clerge.md`, `module-hierarchie.md`, `module-tableau-bord.md`,
+`module-geographie.md`, `entites-sans-api.md`.
+
+Ces fichiers décrivaient encore les accès avec l'échelle d'avant la V5 (« niveau 5 » pour l'Évêque) :
+CRUD du clergé, création d'un diocèse, aperçu du tableau de bord et import des limites passent au
+niveau 1 (`@LevelRequired(1)`) ; description des rôles de `400-data.sql` (id = niveau, Évêque 1 …
+Diacre 6). Oubli de la phase 1, signalé et corrigé sur validation.
+
+## 2026-12-15 — Ressource sans église ni type (V6) et import de data/ sans erreur
+Fichiers impactés : `module-ressource.md`, `module-import.md`, `generalite.md`,
+`securite-authentification.md`, `tests.md`.
+
+Migration V6 : `ressource.eglise_id` et `ressource.type_id` deviennent facultatifs (« pour l'instant ») ;
+import et liste des ressources d'une église adaptés ; limites de l'API REST pour une ressource sans
+église consignées dans les écarts. Fichiers de `data/` corrigés par l'utilisateur, colonnes de repère
+retirées, `ressource.csv` numéroté : simulation et import réel sans erreur (438 lignes créées).
+Écart constaté : `400-data.sql` entièrement commenté, donc aucune donnée ni aucun compte sur une base
+neuve ; premier compte de niveau 1 à prévoir. Tests rendus indépendants du jeu de démonstration ;
+188 tests.

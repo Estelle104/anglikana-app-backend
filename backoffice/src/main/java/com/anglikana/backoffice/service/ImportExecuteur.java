@@ -1,21 +1,27 @@
 package com.anglikana.backoffice.service;
 
+import com.anglikana.backoffice.config.ImportAsyncConfig;
 import com.anglikana.backoffice.repository.ReferencesImportRepository;
 import com.anglikana.backoffice.repository.VerrouImportRepository;
 import com.anglikana.backoffice.service.LecteurCsv.FichierLu;
 import com.anglikana.backoffice.service.LecteurCsv.FichierSource;
 
 import jakarta.persistence.EntityManager;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -24,7 +30,8 @@ import java.util.stream.Collectors;
  * <ol>
  *   <li><b>fichiers</b> : lecture, détection de la table, erreurs de fichier ({@link LecteurCsv#lireLot}) ;</li>
  *   <li><b>valeurs</b> : contrôle de toutes les lignes de tous les fichiers lisibles, même après une
- *       erreur, sans accès à la base ;</li>
+ *       erreur, sans accès à la base, <b>en parallèle</b> : un fichier par tâche du pool
+ *       {@link ImportAsyncConfig#EXECUTEUR_IMPORT}, chacune avec son propre collecteur d'erreurs ;</li>
  *   <li><b>références</b> : dans l'ordre des tables, résolution des références (lot, sinon base),
  *       rapprochement des référentiels et doublons avec la base ;</li>
  *   <li><b>écriture</b>, seulement si aucune erreur n'a été trouvée : toutes les tables, dans l'ordre.</li>
@@ -44,12 +51,14 @@ public class ImportExecuteur {
     private final EntityManager entityManager;
     private final TransactionTemplate transactionEcriture;
     private final TransactionTemplate transactionLecture;
+    private final Executor executeur;
 
     public ImportExecuteur(List<ImportTableHandler<?>> handlers,
                            ReferencesImportRepository referencesImportRepository,
                            VerrouImportRepository verrouImportRepository,
                            EntityManager entityManager,
-                           PlatformTransactionManager transactionManager) {
+                           PlatformTransactionManager transactionManager,
+                           @Qualifier(ImportAsyncConfig.EXECUTEUR_IMPORT) Executor executeur) {
         this.handlers = handlers.stream()
                 .collect(Collectors.toMap(ImportTableHandler::table, Function.identity(),
                         (a, b) -> {
@@ -65,6 +74,7 @@ public class ImportExecuteur {
         this.transactionEcriture = new TransactionTemplate(transactionManager);
         this.transactionLecture = new TransactionTemplate(transactionManager);
         this.transactionLecture.setReadOnly(true);
+        this.executeur = executeur;
     }
 
     /** Contrôle les fichiers d'un import sans rien écrire (étapes 1 à 3). */
@@ -96,17 +106,47 @@ public class ImportExecuteur {
         });
     }
 
-    /** Étapes 1 et 2, sans base. */
+    /** Étapes 1 et 2, sans base ; les fichiers lisibles sont contrôlés en parallèle. */
     ResultatControle lireEtValider(List<FichierSource> fichiers) {
         CollecteurErreursImport erreurs = new CollecteurErreursImport();
         List<FichierLu> lus = LecteurCsv.lireLot(fichiers, erreurs);
-        Map<TableImport, List<? extends LigneValidee<?>>> lignes = new EnumMap<>(TableImport.class);
+
+        List<CompletableFuture<FichierControle>> controles = new ArrayList<>();
         for (FichierLu lu : lus) {
             if (lu.valide()) {
-                lignes.put(lu.table(), handlers.get(lu.table()).valider(lu, erreurs));
+                controles.add(CompletableFuture.supplyAsync(() -> controlerValeurs(lu), executeur));
             }
         }
+        Map<TableImport, List<? extends LigneValidee<?>>> lignes = new EnumMap<>(TableImport.class);
+        for (CompletableFuture<FichierControle> controle : controles) {
+            FichierControle resultat = attendre(controle);
+            lignes.put(resultat.table(), resultat.lignes());
+            erreurs.fusionner(resultat.erreurs());
+        }
         return new ResultatControle(lus, Collections.unmodifiableMap(lignes), erreurs);
+    }
+
+    /** Étape 2 pour un fichier, dans un thread du pool, avec son propre collecteur. */
+    private FichierControle controlerValeurs(FichierLu lu) {
+        CollecteurErreursImport erreurs = new CollecteurErreursImport();
+        List<? extends LigneValidee<?>> lignes = handlers.get(lu.table()).valider(lu, erreurs);
+        return new FichierControle(lu.table(), lignes, erreurs);
+    }
+
+    private static FichierControle attendre(CompletableFuture<FichierControle> controle) {
+        try {
+            return controle.join();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            throw e;
+        }
+    }
+
+    /** Résultat du contrôle des valeurs d'un fichier. */
+    private record FichierControle(TableImport table, List<? extends LigneValidee<?>> lignes,
+                                   CollecteurErreursImport erreurs) {
     }
 
     /** Étape 3, en lecture seule, dans la transaction de l'appelant. Complète les erreurs du lot. */

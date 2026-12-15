@@ -101,7 +101,7 @@ class ImportExecuteurTest {
                 new EgliseImportHandler(mock(EgliseRepository.class)),
                 new RessourceImportHandler(mock(RessourceRepository.class)),
                 new HoraireCulteImportHandler(mock(HoraireCulteRepository.class))), references,
-                mock(VerrouImportRepository.class), mock(EntityManager.class), new TransactionsSansEffet());
+                mock(VerrouImportRepository.class), mock(EntityManager.class), new TransactionsSansEffet(), Runnable::run);
     }
 
     /** Gestionnaire de transactions sans base : le contrôle n'écrit rien. */
@@ -307,6 +307,29 @@ class ImportExecuteurTest {
         assertThat(erreurs(resultat)).containsExactly(
                 "diocese.csv | nom | " + ImportTableHandler.DOUBLON_BASE + " | 2",
                 "region.csv | nom, diocese_id | Doublon dans le fichier | 2-3");
+    }
+
+    @Test
+    void ressourceSansEgliseNiTypeAccepteeEtDoublonParmiLesRessourcesSansEglise() {
+        when(referencesImportRepository.idsActifs(TableImport.EGLISE)).thenReturn(Set.of(1));
+        when(referencesImportRepository.idsActifs(TableImport.TYPE_RESSOURCE)).thenReturn(Set.of(1));
+
+        ResultatControle resultat = controler(csv("ressource.csv", EN_TETE_RESSOURCE,
+                "1,Évêché,Ambohimanoro,,,,",
+                "2,EVECHE,,,1,,",
+                "3,Évêché,,,,1,",
+                "4,Institut,,,9,,",
+                "5,Musée,,,,8,"));
+
+        assertThat(lignes(resultat, TableImport.RESSOURCE).get(0).cible("eglise_id")).isNull();
+        assertThat(lignes(resultat, TableImport.RESSOURCE).get(0).cible("type_id")).isNull();
+        // Même nom sans église : doublon ; même nom dans une église : distinct.
+        assertThat(erreurs(resultat)).containsExactly(
+                "ressource.csv | nom, eglise_id | Doublon dans le fichier | 2-3",
+                "ressource.csv | type_id | Introuvable en base parmi les lignes actives de la table type_ressource "
+                        + "(fichier de cette table absent de l'import) | 5",
+                "ressource.csv | eglise_id | Introuvable en base parmi les lignes actives de la table eglise "
+                        + "(fichier de cette table absent de l'import) | 6");
     }
 
     // ------------------------------------------------------------------ Géographie, horaires, photos

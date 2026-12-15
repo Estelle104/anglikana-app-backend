@@ -1,10 +1,8 @@
 package com.anglikana.backoffice.service;
 
-import com.anglikana.backoffice.dto.ImportErreurDTO;
 import com.anglikana.backoffice.entity.ImportErreur;
 import com.anglikana.backoffice.entity.ImportJob;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,20 +24,8 @@ import java.util.TreeSet;
  */
 public class CollecteurErreursImport {
 
-    /** Nombre maximal de groupes détaillés par {@link #versDTO()} ; le total reste exact au-delà. */
-    public static final int MAX_GROUPES = 100;
-
     private final Map<CleGroupe, Groupe> groupes = new LinkedHashMap<>();
     private int total;
-
-    /**
-     * Ajoute une erreur de ligne, sans fichier (import d'un seul fichier).
-     *
-     * @see #ajouter(String, String, String, String, int)
-     */
-    public void ajouter(String colonne, String regle, int ligne) {
-        ajouter(null, null, colonne, regle, ligne);
-    }
 
     /**
      * Ajoute une erreur de ligne. Une même erreur signalée deux fois sur une même ligne ne compte
@@ -94,25 +80,14 @@ public class CollecteurErreursImport {
         return total;
     }
 
-    /** Groupes triés (fichier, première ligne), plafonnés à {@link #MAX_GROUPES}. */
-    public List<ImportErreurDTO> versDTO() {
-        List<ImportErreurDTO> resultat = new ArrayList<>();
-        groupesTries().stream()
-                .limit(MAX_GROUPES)
-                .forEach(groupe -> resultat.add(new ImportErreurDTO(groupe.cle.colonne, groupe.cle.description,
-                        groupe.lignesEnPlages(), groupe.occurrences())));
-        return resultat;
-    }
-
     /**
      * Une ligne de {@code import_erreur} par groupe, sans plafond, triées (fichier, première ligne).
-     * Une erreur sans fichier est enregistrée sous un nom de fichier vide.
      */
     public List<ImportErreur> versEntites(ImportJob job) {
         return groupesTries().stream()
                 .map(groupe -> ImportErreur.builder()
                         .job(job)
-                        .nomFichier(Objects.toString(groupe.cle.fichier, ""))
+                        .nomFichier(groupe.cle.fichier)
                         .tableCible(groupe.table)
                         .colonne(groupe.cle.colonne)
                         .description(groupe.cle.description)

@@ -2,11 +2,8 @@ package com.anglikana.backoffice.controller;
 
 import com.anglikana.backoffice.config.OpenApiConfig;
 import com.anglikana.backoffice.security.LevelRequired;
-import com.anglikana.backoffice.service.ClergeImportService;
 import com.anglikana.backoffice.service.HierarchieService;
-import com.anglikana.backoffice.service.ImportCsvException;
 import com.anglikana.backoffice.dto.ClergeDTO;
-import com.anglikana.backoffice.dto.ImportRapportDTO;
 import com.anglikana.backoffice.entity.Clerge;
 import com.anglikana.backoffice.entity.Role;
 import com.anglikana.backoffice.mapper.ClergeMapper;
@@ -20,12 +17,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -38,16 +32,13 @@ public class ClergeController {
     private final ClergeRepository clergeRepository;
     private final RoleRepository roleRepository;
     private final HierarchieService hierarchieService;
-    private final ClergeImportService clergeImportService;
 
     public ClergeController(ClergeRepository clergeRepository,
                              RoleRepository roleRepository,
-                             HierarchieService hierarchieService,
-                             ClergeImportService clergeImportService) {
+                             HierarchieService hierarchieService) {
         this.clergeRepository = clergeRepository;
         this.roleRepository = roleRepository;
         this.hierarchieService = hierarchieService;
-        this.clergeImportService = clergeImportService;
     }
 
     @GetMapping
@@ -130,43 +121,6 @@ public class ClergeController {
         }
         clergeRepository.deleteById(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping(value = "/imports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @LevelRequired(1)
-    @Operation(summary = "Importer le clergé depuis un fichier CSV",
-            description = "Réservé au niveau 1 (Évêque). Fichier UTF-8 (BOM accepté), séparateur virgule, 1 Mo au maximum, "
-                    + "en-tête obligatoire avec exactement les colonnes id, nom, prenom, date_naissance, hierarchie, "
-                    + "telephone, email, role_id (ordre libre). Chaque ligne crée un membre du clergé actif : id est ignoré "
-                    + "(identifiant généré) ; nom, hierarchie et role_id sont obligatoires ; hierarchie doit être le nom du "
-                    + "rôle désigné par role_id ; date_naissance au format jj/mm/aaaa ; telephone mobile malgache, enregistré "
-                    + "en +261 3X XX XXX XX ; email en minuscules. Tout ou rien : à la moindre erreur, aucune ligne n'est "
-                    + "créée (422). L'import ne fait que créer : une ligne qui correspond à un membre actif (même nom et "
-                    + "prénom, même téléphone ou même e-mail) est une erreur. Les erreurs ne reprennent jamais la valeur "
-                    + "fautive : colonne, règle et lignes (en-tête = ligne 1).")
-    @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
-    @ApiResponse(responseCode = "200", description = "Fichier valide : lignes créées, ou rien d'écrit en simulation",
-            content = @Content(schema = @Schema(implementation = ImportRapportDTO.class)))
-    @ApiResponse(responseCode = "400", description = "Fichier absent ou vide, extension autre que .csv, encodage autre "
-            + "qu'UTF-8, guillemets non fermés, en-tête non conforme ou plus de 10 000 lignes",
-            content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class)))
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
-    @ApiResponse(responseCode = "413", description = "Fichier de plus de 1 Mo",
-            content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class)))
-    @ApiResponse(responseCode = "422", description = "Au moins une ligne invalide : rien n'a été écrit",
-            content = @Content(schema = @Schema(implementation = ImportRapportDTO.class)))
-    public ResponseEntity<?> importer(@Parameter(description = "Fichier CSV du clergé")
-                                      @RequestParam(value = "fichier", required = false) MultipartFile fichier,
-                                      @Parameter(description = "Vrai pour seulement contrôler le fichier, sans rien écrire")
-                                      @RequestParam(value = "simulation", defaultValue = "false") boolean simulation) {
-        try {
-            ImportRapportDTO rapport = clergeImportService.importer(fichier, simulation);
-            return ResponseEntity.status(rapport.getNombreErreurs() > 0 ? 422 : 200).body(rapport);
-        } catch (ImportCsvException e) {
-            return ResponseEntity.status(e.getStatut())
-                    .contentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8))
-                    .body(e.getMessage());
-        }
     }
 
     private void appliquerDTO(Clerge clerge, ClergeDTO dto) {

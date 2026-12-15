@@ -3,7 +3,6 @@ package com.anglikana.backoffice.service;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -106,12 +105,7 @@ public final class LecteurCsv {
         } catch (CharacterCodingException e) {
             throw new ErreurFichier(null, "Encodage non accepté : le fichier doit être enregistré en UTF-8");
         }
-        List<CSVRecord> enregistrements;
-        try {
-            enregistrements = analyser(texte);
-        } catch (ImportCsvException e) {
-            throw new ErreurFichier(null, "Fichier CSV mal formé : une valeur entre guillemets n'est pas fermée");
-        }
+        List<CSVRecord> enregistrements = analyser(texte);
 
         int indexEnTete = premierEnregistrementNonVide(enregistrements);
         if (indexEnTete < 0) {
@@ -156,94 +150,6 @@ public final class LecteurCsv {
         return nom == null || nom.isBlank() ? SANS_NOM : nom.strip();
     }
 
-    // ------------------------------------------------------------------ Import d'un fichier (clergé)
-
-    /**
-     * Lit un fichier CSV dont l'en-tête doit contenir exactement les colonnes attendues, dans un
-     * ordre quelconque.
-     *
-     * @return les lignes de données, dans l'ordre du fichier (lignes vides ignorées)
-     * @throws ImportCsvException 400 si le fichier est absent, vide, mal encodé, mal formé ou si son
-     *                            en-tête n'est pas conforme ; 413 s'il dépasse {@link #TAILLE_MAX_OCTETS}
-     */
-    public static List<LigneCsv> lire(MultipartFile fichier, List<String> colonnesAttendues) {
-        controlerFichier(fichier);
-        String texte;
-        try {
-            texte = decoder(fichier.getBytes());
-        } catch (CharacterCodingException e) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "Encodage non accepté : le fichier doit être enregistré en UTF-8.");
-        } catch (IOException e) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "Fichier illisible.");
-        }
-
-        List<CSVRecord> enregistrements = analyser(texte);
-
-        int indexEnTete = premierEnregistrementNonVide(enregistrements);
-        if (indexEnTete < 0) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "En-tête absent : la première ligne doit contenir les noms des colonnes ("
-                            + String.join(", ", colonnesAttendues) + ").");
-        }
-        List<String> enTete = new ArrayList<>();
-        enregistrements.get(indexEnTete).forEach(nom -> enTete.add(nom.strip()));
-        controlerEnTete(enTete, colonnesAttendues);
-
-        List<LigneCsv> lignes = lignesDeDonnees(enregistrements, indexEnTete, enTete);
-        if (lignes == null) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "Fichier trop long : au plus " + MAX_LIGNES + " lignes de données par import.");
-        }
-        return lignes;
-    }
-
-    private static void controlerFichier(MultipartFile fichier) {
-        if (fichier == null || fichier.isEmpty()) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "Fichier absent ou vide : envoyer un fichier CSV dans le champ « fichier ».");
-        }
-        String nom = fichier.getOriginalFilename();
-        if (nom == null || !nom.toLowerCase(Locale.ROOT).endsWith(".csv")) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "Extension non acceptée : le fichier doit être un .csv.");
-        }
-        if (fichier.getSize() > TAILLE_MAX_OCTETS) {
-            throw new ImportCsvException(ImportCsvException.FICHIER_TROP_GROS,
-                    "Fichier trop volumineux : 1 Mo au maximum.");
-        }
-    }
-
-    private static void controlerEnTete(List<String> enTete, List<String> colonnesAttendues) {
-        Set<String> vues = new LinkedHashSet<>(enTete);
-        Set<String> repetees = repetees(enTete);
-        Set<String> inconnues = new LinkedHashSet<>();
-        for (String nom : enTete) {
-            if (!colonnesAttendues.contains(nom)) {
-                inconnues.add(nom.isEmpty() ? SANS_NOM : nom);
-            }
-        }
-        List<String> manquantes = colonnesAttendues.stream().filter(nom -> !vues.contains(nom)).toList();
-
-        if (manquantes.isEmpty() && inconnues.isEmpty() && repetees.isEmpty()) {
-            return;
-        }
-        List<String> motifs = new ArrayList<>();
-        if (!manquantes.isEmpty()) {
-            motifs.add("colonne(s) manquante(s) : " + String.join(", ", manquantes));
-        }
-        if (!inconnues.isEmpty()) {
-            motifs.add("colonne(s) inconnue(s) : " + String.join(", ", inconnues));
-        }
-        if (!repetees.isEmpty()) {
-            motifs.add("colonne(s) répétée(s) : " + String.join(", ", repetees));
-        }
-        throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                "En-tête non conforme : " + String.join(" ; ", motifs)
-                        + ". Colonnes attendues : " + String.join(", ", colonnesAttendues) + ".");
-    }
-
     // ------------------------------------------------------------------ Lecture commune
 
     /** Décodage UTF-8 strict : un octet invalide refuse le fichier au lieu d'être remplacé. BOM retiré. */
@@ -253,16 +159,15 @@ public final class LecteurCsv {
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(contenu))
                 .toString();
-        return texte.startsWith("﻿") ? texte.substring(1) : texte;
+        return texte.startsWith("\uFEFF") ? texte.substring(1) : texte;
     }
 
-    /** @throws ImportCsvException 400 si une valeur entre guillemets n'est pas fermée */
+    /** Enregistrements CSV ; erreur de fichier si une valeur entre guillemets n'est pas fermée. */
     private static List<CSVRecord> analyser(String texte) {
         try (CSVParser parser = CSVParser.parse(texte, FORMAT)) {
             return parser.getRecords();
         } catch (IOException | UncheckedIOException | IllegalStateException e) {
-            throw new ImportCsvException(ImportCsvException.REQUETE_INVALIDE,
-                    "Fichier CSV mal formé : une valeur entre guillemets n'est pas fermée.");
+            throw new ErreurFichier(null, "Fichier CSV mal formé : une valeur entre guillemets n'est pas fermée");
         }
     }
 

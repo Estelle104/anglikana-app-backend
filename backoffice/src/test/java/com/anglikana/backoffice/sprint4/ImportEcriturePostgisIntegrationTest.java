@@ -1,5 +1,6 @@
 package com.anglikana.backoffice.sprint4;
 
+import com.anglikana.backoffice.config.ImportAsyncConfig;
 import com.anglikana.backoffice.entity.ImportErreur;
 import com.anglikana.backoffice.repository.ReferencesImportRepository;
 import com.anglikana.backoffice.repository.VerrouImportRepository;
@@ -19,6 +20,7 @@ import com.anglikana.backoffice.service.RoleImportHandler;
 import com.anglikana.backoffice.service.TableImport;
 import com.anglikana.backoffice.service.TypeRessourceImportHandler;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -41,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=none")
-@Import({ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class,
+@Import({ImportAsyncConfig.class, ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class,
         RoleImportHandler.class, TypeRessourceImportHandler.class, ClergeImportHandler.class,
         DioceseImportHandler.class, RegionImportHandler.class, DistrictImportHandler.class,
         ParoisseImportHandler.class, EgliseImportHandler.class, RessourceImportHandler.class,
@@ -50,6 +52,13 @@ class ImportEcriturePostgisIntegrationTest {
 
     @Autowired private TestEntityManager em;
     @Autowired private ImportExecuteur importExecuteur;
+
+    /** Le lot réutilise le rôle Évêque (niveau 1) : créé s'il manque (base sans jeu de démonstration), annulé à la fin. */
+    @BeforeEach
+    void preparer() {
+        em.getEntityManager().createNativeQuery("INSERT INTO role (nom, niveau) SELECT 'Évêque', 1 "
+                + "WHERE NOT EXISTS (SELECT 1 FROM role WHERE niveau = 1)").executeUpdate();
+    }
 
     /** Lot des 11 tables ; les id du fichier (901, 55…) ne sont jamais ceux de la base. */
     static List<FichierSource> lotComplet(String prefixe, String lignePhotoEglise) {
@@ -194,6 +203,28 @@ class ImportEcriturePostgisIntegrationTest {
         // Rôle et type de ressource créés au premier import : réutilisés, sans erreur.
         assertThat(rejeu.controle().erreurs().versEntites(null))
                 .noneMatch(erreur -> erreur.getTableCible().equals("role") || erreur.getTableCible().equals("type_ressource"));
+    }
+
+    @Test
+    void ressourceSansEgliseNiTypeEcriteAvecColonnesNullesPuisReimportRefuse() {
+        List<FichierSource> lot = List.of(csv("ressource.csv", "id,nom,adresse,localisation,type_id,eglise_id,responsable_id",
+                "1,Testecriture Eveche,Ambohimanoro,,,,"));
+
+        ResultatImport resultat = importExecuteur.importer(lot, false);
+
+        assertThat(resultat.ecrit()).isTrue();
+        assertThat(compter("""
+                SELECT count(*) FROM ressource
+                WHERE nom = 'Testecriture Eveche' AND eglise_id IS NULL AND type_id IS NULL AND etat = 1
+                """)).isEqualTo(1);
+
+        ResultatImport rejeu = importExecuteur.importer(lot, false);
+
+        assertThat(rejeu.ecrit()).isFalse();
+        assertThat(rejeu.controle().erreurs().versEntites(null)).singleElement().satisfies(erreur -> {
+            assertThat(erreur.getColonne()).isEqualTo("nom, eglise_id");
+            assertThat(erreur.getDescription()).startsWith("Déjà présent en base");
+        });
     }
 
     @Test

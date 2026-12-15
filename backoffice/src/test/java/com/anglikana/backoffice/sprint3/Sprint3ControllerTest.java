@@ -31,7 +31,6 @@ import com.anglikana.backoffice.repository.UtilisateurRepository;
 import com.anglikana.backoffice.security.AutorisationService;
 import com.anglikana.backoffice.security.EntiteProtegee;
 import com.anglikana.backoffice.security.WithUtilisateurConnecte;
-import com.anglikana.backoffice.service.ClergeImportService;
 import com.anglikana.backoffice.service.CustomUserDetailsService;
 import com.anglikana.backoffice.service.HierarchieService;
 import com.anglikana.backoffice.service.JwtService;
@@ -86,7 +85,6 @@ class Sprint3ControllerTest {
     @MockitoBean private UtilisateurRepository utilisateurRepository;
     @MockitoBean private JwtService jwtService;
     @MockitoBean private CustomUserDetailsService userDetailsService;
-    @MockitoBean private ClergeImportService clergeImportService;
 
     private void chaine(EntiteProtegee entite, int id, Integer... responsables) {
         when(perimetreRepository.chaineResponsables(entite, id)).thenReturn(Optional.of(Arrays.asList(responsables)));

@@ -22,9 +22,10 @@ Index de `300-index.sql` : `idx_photo_entite` et `idx_contribution_entite` sur
 
 Données de `400-data.sql` :
 
-- `role` (id = 6 - niveau, numérotation du fichier d'import du clergé) : `Évêque` (id 1, niveau 5),
-  `Archidiacre` (2, niveau 4), `Doyen` (3, niveau 3), `Presbytère` (4, niveau 2), `Katekista`
-  (5, niveau 1), `Diacre` (6, niveau 0). Usage : [securite-authentification.md](securite-authentification.md) ;
+- `role` (id = niveau depuis la V5, numérotation des fichiers d'import) : `Évêque` (id 1, niveau 1,
+  le plus haut), `Archidiacre` (2, niveau 2), `Doyen` (3, niveau 3), `Presbytère` (4, niveau 4),
+  `Katekista` (5, niveau 5), `Diacre` (6, niveau 6). D'autres rôles peuvent s'ajouter au-delà de 6
+  (`niveau >= 1`), par exemple par l'import. Usage : [securite-authentification.md](securite-authentification.md) ;
 - `horaire_culte` : 4 horaires pour les 2 églises ;
 - `contribution`, `photo` : aucune donnée.
 
@@ -39,6 +40,10 @@ Données de `400-data.sql` :
 ## État actuel connu
 
 - Aucune route n'expose les horaires, les contributions ou les photos.
+- Les horaires de culte et les photos peuvent être **alimentés par l'import généralisé**
+  (`POST /api/imports`, fichiers `horaire_culte` et `photo`) ; leurs règles de contrôle (jour de
+  Lundi à Dimanche, URL http(s), entité visée selon `type_entite`…) sont dans
+  [module-import.md](module-import.md).
 - Les horaires de culte existent en base mais ne figurent pas dans `EgliseDTO`.
 
 ## Écarts connus avec le code / dette identifiée
@@ -48,6 +53,10 @@ Données de `400-data.sql` :
 - `photo.url` ne précise pas le lieu de stockage des fichiers : aucun mécanisme d'envoi n'existe.
 
 ## Dernière mise à jour
+
+2026-12-15 — Accès décrits avec l'échelle inversée de la V5 (niveau 1 = Évêque), oubliés lors de la phase 1.
+
+2026-12-15 — `HoraireCulte` et `Photo` alimentées par l'import généralisé.
 
 2026-12-15 — Rôles renumérotés (Évêque 1 … Diacre 6, niveaux 5 à 0), `role.niveau` de 0 à 5.
 

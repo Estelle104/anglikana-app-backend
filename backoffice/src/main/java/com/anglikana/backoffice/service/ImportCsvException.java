@@ -1,14 +1,14 @@
 package com.anglikana.backoffice.service;
 
 /**
- * Refus d'un fichier importé dans son ensemble, avant tout contrôle des lignes : fichier absent ou
- * vide, extension, encodage, en-tête non conforme (400), ou taille au-dessus du plafond (413).
- * Le message, en français, ne contient jamais de valeur du fichier.
+ * Refus d'une demande d'import avant la création du job : aucun fichier envoyé (400), ou un import
+ * déjà en attente ou en cours (409). Toute autre erreur (fichier, valeur, référence) est historisée
+ * dans le job. Le message, en français, ne contient jamais de valeur des fichiers.
  */
 public class ImportCsvException extends RuntimeException {
 
     public static final int REQUETE_INVALIDE = 400;
-    public static final int FICHIER_TROP_GROS = 413;
+    public static final int CONFLIT = 409;
 
     private final int statut;
 
@@ -17,6 +17,6 @@ public class ImportCsvException extends RuntimeException {
         this.statut = statut;
     }
 
-    /** Code HTTP à renvoyer : 400 ou 413. */
+    /** Code HTTP à renvoyer : 400 ou 409. */
     public int getStatut() { return statut; }
 }

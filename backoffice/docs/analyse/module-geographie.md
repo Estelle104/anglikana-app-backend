@@ -23,7 +23,7 @@ Les deux chemins partagent la même validation (`GeometrieMapper`).
 |---|---|---|---|
 | `GET` | `/recherche?q=&niveau=&limite=50` | public | `200 List<ResultatRechercheDTO>` ; `400` si `limite` hors de [1, 200], `q` de plus de 150 caractères, ou `niveau` inconnu |
 | `GET` | `/{niveau}/limites` | public | `200 ZoneFeatureCollectionDTO` (zones dont la limite est importée) |
-| `PUT` | `/{niveau}/limites` | niveau 5 (`@LevelRequired(5)`) | `200 ImportLimitesResultatDTO` ; `400` si le corps n'est pas une FeatureCollection ; `403` sans jeton ou sous le niveau 5 |
+| `PUT` | `/{niveau}/limites` | niveau 1 (`@LevelRequired(1)`) | `200 ImportLimitesResultatDTO` ; `400` si le corps n'est pas une FeatureCollection ; `403` sans jeton ou hors du niveau 1 |
 | `GET` | `/{niveau}/{id}` | public | `200 ZoneGeographiqueDTO` / `404` |
 | `GET` | `/{niveau}/{id}/eglises` | public | `200 List<EgliseLocaliseeDTO>` / `404` |
 
@@ -128,7 +128,7 @@ Listes blanches : `table(niveau)` et `colonneRattachement(niveau)`. `echapperLik
 - Les cinq endpoints sont fonctionnels.
 - `GeometrieMapper` est couvert par `GeometrieMapperTest` (13 cas, dont 3 sur le WKT).
 - Le contrôleur est couvert par `Sprint2ControllerTest` : paramètres, `403` sans authentification ou
-  sous le niveau 5.
+  hors du niveau 1.
 - L'exclusion des lignes supprimées (recherche, églises rattachées) est couverte par
   `Sprint3PostgisIntegrationTest`.
 - Le SQL spatial est couvert par `Sprint2PostgisIntegrationTest` : frontière incluse, hors zone,
@@ -144,6 +144,8 @@ Listes blanches : `table(niveau)` et `colonneRattachement(niveau)`. `echapperLik
   de `EgliseController`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Accès décrits avec l'échelle inversée de la V5 (niveau 1 = Évêque), oubliés lors de la phase 1.
 
 2026-12-15 — `GeometrieMapper.depuisWkt` et `pointDepuisWkt` pour l'import généralisé.
 

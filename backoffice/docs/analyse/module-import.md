@@ -3,9 +3,12 @@
 ## Vue d'ensemble
 
 L'import généralisé (sprint 4) charge en une seule fois les données de toute l'application à partir de
-fichiers CSV : un fichier par table, de `role` à `photo`. Il remplacera l'import du clergé seul
-(`POST /api/clerges/imports`, [module-clerge.md](module-clerge.md)), qui reste en service jusqu'à la
-fin de la mise en place.
+fichiers CSV : un fichier par table, de `role` à `photo`. Il remplace l'import du clergé seul
+(`POST /api/clerges/imports`), retiré à la phase 5.
+
+Ce fichier couvre le **traitement** d'un lot de fichiers : mapping, lecture, contrôle, règles par
+table, écriture. L'**exécution** (endpoint unique `POST /api/imports`, job asynchrone, historique,
+consultation) relève de [module-import-jobs.md](module-import-jobs.md).
 
 Principes retenus :
 
@@ -25,28 +28,12 @@ La mise en place se fait en 5 phases, validées une à une :
 | 2 | Tables techniques, lecture des fichiers, mapping fichier → table | livrée le 2026-12-15 |
 | 3 | Contrôle des valeurs et des références, sans écriture | livrée le 2026-12-15 |
 | 4 | Écriture en tout ou rien | livrée le 2026-12-15 |
-| 5 | Job asynchrone, endpoint unique, retrait de l'import du clergé | à faire |
+| 5 | Job asynchrone, endpoint unique, retrait de l'import du clergé ([module-import-jobs.md](module-import-jobs.md)) | livrée le 2026-12-15 |
 
 ## Structure / composants
 
-**Tables techniques** : `database/003-technique.sql`, idempotent (`IF NOT EXISTS`), exécuté après
-`002-table.sql` ([generalite.md](generalite.md)).
-
-| Table | Contenu |
-|---|---|
-| `import_job` | Une action d'import : `statut` (`EN_ATTENTE`, `EN_COURS`, `REUSSI`, `ECHOUE`), `simulation`, `utilisateur_id` (auteur), `date_creation`, `date_debut`, `date_fin`, `lignes_lues`, `lignes_creees`, `nombre_erreurs`, `message` (erreur technique) |
-| `import_fichier` | Un fichier reçu : `job_id` (`ON DELETE CASCADE`), `nom_fichier`, `table_cible` (null si l'en-tête n'est pas reconnu), `ordre`, `lignes_lues`, `lignes_creees` |
-| `import_erreur` | Une erreur : `job_id` (`ON DELETE CASCADE`), `nom_fichier`, `table_cible`, `colonne` (null : toute la ligne ou tout le fichier), `description`, `lignes` (plages `2-4,9` ; null : tout le fichier), `occurrences` |
-
-Contraintes :
-
-- `uk_import_job_actif` : index unique partiel, un seul job `EN_ATTENTE` ou `EN_COURS` à la fois ;
-- `uk_import_erreur` : `UNIQUE NULLS NOT DISTINCT (job_id, nom_fichier, colonne, description)`, une
-  seule ligne par erreur identique, même sans colonne (PostgreSQL 15 ou plus).
-
-**Entités et repositories** : `entity/ImportJob`, `ImportFichier`, `ImportErreur`, l'enum
-`entity/StatutImport` (`estActif()`), et `repository/ImportJobRepository`, `ImportFichierRepository`,
-`ImportErreurRepository` (Spring Data, sans méthode propre à ce stade).
+**Tables techniques, entités et repositories de l'historique** : voir
+[module-import-jobs.md](module-import-jobs.md).
 
 **`service/TableImport`** (enum, le mapping) : pour chaque table, son nom en base, son ordre
 (`getOrdre()`, 1 à 11), ses colonnes attendues, l'id obligatoire ou facultatif, le caractère
@@ -88,9 +75,6 @@ sans bloquer les autres :
 - plus de 10 000 lignes ;
 - table déjà fournie par un autre fichier : l'erreur porte sur le second fichier.
 
-L'ancienne méthode `lire(MultipartFile, colonnes)` de l'import du clergé est conservée sans
-changement.
-
 **`service/CollecteurErreursImport`** : regroupe les erreurs identiques (fichier, colonne, description)
 et range les lignes concernées en plages.
 
@@ -98,7 +82,6 @@ et range les lignes concernées en plages.
   description)` alimentent le collecteur.
 - `fusionner(autre)` réunit les collecteurs de fichiers contrôlés en parallèle.
 - `versEntites(job)` produit les lignes de `import_erreur`, sans plafond.
-- `versDTO()` (plafond de 100 groupes) reste utilisé par l'import du clergé.
 - `getTotal()` compte une erreur par ligne et par règle, et une par erreur de fichier.
 
 **`service/ValeursImport`** (statique) : normalisation et analyse communes à toutes les tables. Une
@@ -110,12 +93,12 @@ méthode `lire…` renvoie `null` si le format est invalide.
   (`HH:mm[:ss]`) ;
 - `lireEmail` (en minuscules), `estUrlHttp`.
 
-`ClergeImportService` délègue sa normalisation à cette classe.
-
 **Contrôle et résolution (phase 3)** :
 
-- **`service/ImportExecuteur.controler(fichiers)`** (`@Transactional(readOnly = true)`) : lecture du lot,
-  phase « valeurs » de chaque fichier lisible, puis phase « références » table par table, dans l'ordre.
+- **`service/ImportExecuteur.controler(fichiers)`** (transaction en lecture seule) : lecture du lot,
+  phase « valeurs » des fichiers lisibles **en parallèle** (une tâche du pool `importExecutor` par
+  fichier, chacune avec son collecteur d'erreurs, réunis ensuite par `fusionner`), puis phase
+  « références » table par table, dans l'ordre.
   Il renvoie un `ResultatControle(fichiers, lignes par table, erreurs)` ; `lignesLues()` additionne les
   lignes des fichiers lisibles. Il exige un traitement par table, et un seul.
 - **`service/ImportTableHandler<E>`** (abstraite), une sous-classe `@Service` par table :
@@ -173,7 +156,7 @@ méthode `lire…` renvoie `null` si le format est invalide.
 | diocese | nom obligatoire (150), carte_qgis (POLYGON WKT), presentation, coordonnees (100) | nom |
 | region, district, paroisse | nom obligatoire (150), carte_qgis (POLYGON WKT) | (nom, parent) |
 | eglise | nom obligatoire (150), adresse (255), localisation (POINT WKT), historique, lien_facebook (http(s), 255) | (nom, paroisse) |
-| ressource | nom obligatoire (150), adresse (255), localisation (POINT WKT) | (nom, église) |
+| ressource | nom obligatoire (150), adresse (255), localisation (POINT WKT) ; `type_id` et `eglise_id` facultatifs (V6) | (nom, église) ; sans église, parent « aucun » : deux ressources de même nom sans église sont des doublons |
 | horaire_culte | jour obligatoire (Lundi à Dimanche, forme canonique), libelle (150), debut obligatoire, fin facultative et après debut (HH:mm ou HH:mm:ss) | (église, jour, début) |
 | photo | url obligatoire (http(s), 255), description (255), date_ajout aaaa-mm-jj et pas dans le futur (date du jour si vide), type_entite obligatoire (eglise, ressource ou clerge), entite_id obligatoire, résolu dans la table de type_entite | (type, entité, url) |
 
@@ -198,17 +181,16 @@ méthode `lire…` renvoie `null` si le format est invalide.
   erreur, jamais une mise à jour. C'est ce qui protège d'un réimport.
 - **Erreur de fichier non bloquante** : tous les fichiers sont contrôlés, pour que le rapport soit
   complet dès le premier envoi.
-- **Erreurs identiques sur une seule ligne**, et jamais la valeur fautive (données personnelles) : le
-  rapport reste court, et l'unicité est garantie par la base.
-- **Un seul import actif, garanti par la base** (`uk_import_job_actif`) plutôt que par un simple
-  contrôle applicatif.
-- **Tables techniques dans `003-technique.sql`**, séparées des tables métier de `002-table.sql`
-  (choix de l'utilisateur).
+- **Erreurs identiques sur une seule ligne**, un seul import actif, tables techniques dans
+  `003-technique.sql` : voir [module-import-jobs.md](module-import-jobs.md).
 - **Résolution « lot, sinon base »** : une référence vise le fichier de sa table s'il est dans le lot,
   même si la ligne existe aussi en base. On peut ainsi importer une table seule contre des données déjà
   en place, sans ambiguïté sur le sens d'un id.
 - **Référence vers un fichier illisible non vérifiée** : l'import échoue déjà sur ce fichier, et des
   centaines d'erreurs « introuvable » masqueraient la vraie cause.
+- **Parent facultatif vide = parent « aucun »** (`NomParParentImportHandler.SANS_PARENT`) : deux
+  ressources de même nom sans église sont des doublons, entre elles comme avec la base. Un parent
+  obligatoire vide reste une erreur de valeur, sans clé de doublon.
 - **Doublon contre la base seulement si le parent est en base** : une clé « sous un parent du lot »
   (`L…`) ne peut pas exister en base. Le réimport reste bloqué : en remontant la chaîne, le premier parent est
   une table sans parent (diocèse) ou un parent en base, tous deux comparés à la base (vérifié par
@@ -222,48 +204,45 @@ méthode `lire…` renvoie `null` si le format est invalide.
   le contrôle : les doublons ne sont contrôlés qu'une fois, sous verrou, et aucun import concurrent ne
   peut écrire entre ce contrôle et l'écriture. Les valeurs, qui n'utilisent pas la base, sont
   contrôlées avant, sans verrou.
-- **Clé de verrou commune** avec l'import du clergé seul (`CLE_IMPORT_DONNEES` = `CLE_IMPORT_CLERGE`,
-  4001) : les deux écrivent dans `clerge` et sont ainsi sérialisés.
-- **Statuts en français, alignés sur R-ASY-02** : `EN_ATTENTE` / `EN_COURS` / `REUSSI` / `ECHOUE`
-  correspondent à `pending` / `running` / `succeeded` / `failed`.
+- **Clé de verrou unique** `CLE_IMPORT_DONNEES` (4001), depuis le retrait de l'import du clergé seul
+  (phase 5) qui la partageait.
 
 ## État actuel connu
 
-- Phases 2 à 4 livrées le 2026-12-15 : tables, entités, mapping, lecture d'un lot, collecte des
-  erreurs, contrôle complet (`ImportExecuteur.controler`) et écriture en tout ou rien
-  (`ImportExecuteur.importer`). **Aucun endpoint** n'utilise encore l'import généralisé, et
-  l'historique (`import_job`…) n'est pas encore alimenté.
+- Les 5 phases sont livrées le 2026-12-15. Le traitement est appelé par le job de
+  `POST /api/imports` ([module-import-jobs.md](module-import-jobs.md)), vérifié de bout en bout sur les
+  fichiers de `data/`.
 - Écriture vérifiée sur base réelle : `ImportEcriturePostgisIntegrationTest` (4 tests) et
   `ImportEcritureAnnuleePostgisIntegrationTest` (1 test) ([tests.md](tests.md)).
 - Couverture : `TableImportTest` (8 tests, dont les 11 en-têtes réels de `data/`), `LecteurCsvTest` (11),
-  `CollecteurErreursImportTest` (6), `ValeursImportTest` (7), `GeometrieMapperTest` (WKT) et
-  `ImportHistoriquePostgisIntegrationTest` (5, sur base réelle) ([tests.md](tests.md)).
+  `CollecteurErreursImportTest` (5), `ValeursImportTest` (7) et `GeometrieMapperTest` (WKT)
+  ([tests.md](tests.md)).
 - Couverture de la phase 3 : `ImportExecuteurTest` (13 tests, règles de chaque table),
   `ImportDonneesReellesTest` (fichiers de `data/`, ignoré sans ce dossier) et
   `ImportControlePostgisIntegrationTest` (3 tests, base réelle).
-- **Fichiers de `data/`** (exclus du dépôt), contrôlés le 2026-12-15 : 439 lignes lues, **22 erreurs**
-  regroupées en 8 lignes, donc rien ne serait écrit :
-  - clerge : e-mail invalide (ligne 9), `role_id = 0` (lignes 24 et 70), téléphone invalide (ligne 72) ;
-  - eglise : `paroisse_id` vide (ligne 222) ;
-  - ressource : `eglise_id` vide (lignes 17, 27-31, 38), `type_id` vide (lignes 18, 27-29, 34-35, 38) ;
-  - horaire_culte : id 1 en double (lignes 2-3) ;
-  - photos : la ressource 1 est introuvable (ligne 4 ; les ressources du fichier n'ont pas d'id).
+- **Fichiers de `data/`** (exclus du dépôt) :
+  - le premier contrôle (2026-12-15) relevait 22 erreurs ;
+  - l'utilisateur les a corrigées à la source, et a retiré ses colonnes de repère ;
+  - `ressource.csv` est numéroté de 1 à 38 ;
+  - les 7 ressources sans église et les 7 sans type sont acceptées depuis V6.
 
-  Tout le reste est conforme. Les rôles Évêque … Diacre seraient rapprochés de la base, et
-  « Responsable » (niveau 7) créé. Ces lignes sont à corriger à la source.
+  Import de bout en bout le 2026-12-15, sur une base neuve :
+  - simulation `REUSSI`, 439 lignes lues, **0 erreur** ;
+  - import réel `REUSSI`, 438 lignes créées (l'Évêque, déjà en base, est réutilisé) ;
+  - réimport refusé (doublons) ;
+  - la photo de ressource vise la ressource 1 du fichier.
 
 ## Écarts connus avec le code / dette identifiée
 
-- **Deux imports coexistent** jusqu'à la phase 5 : l'import du clergé (`ClergeImportService`,
-  `POST /api/clerges/imports`) et le socle de l'import généralisé.
-- `ImportErreurDTO` (import du clergé) nomme `regle` ce que `import_erreur` nomme `description`.
 - Les tests se lancent dans le conteneur JDK 21, sur les sources envoyées par un flux `tar`
   ([tests.md](tests.md)) : le poste n'a pas de `javac` 21, et le montage Docker du disque externe est
   instable.
-- Le clergé exige désormais un `id` (il relie les fichiers), alors que l'import du clergé seul
-  l'ignore. Les deux règles coexistent jusqu'à la phase 5.
 
 ## Dernière mise à jour
+
+2026-12-15 — Ressource : `type_id` et `eglise_id` facultatifs (V6), clé (nom, église) avec parent « aucun » ; fichiers de `data/` corrigés : import sans erreur.
+
+2026-12-15 — Phase 5 : contrôle des valeurs en parallèle ; import du clergé seul retiré ; tables techniques, historique et décisions associées déplacés dans [module-import-jobs.md](module-import-jobs.md) (découpage du fichier, qui dépassait 300 lignes).
 
 2026-12-15 — Phase 4 : écriture en tout ou rien (`ImportExecuteur.importer`, `ImportTableHandler.ecrire` et `lier`, `LiaisonImport`), verrou avant la résolution, clé de verrou commune avec l'import du clergé.
 

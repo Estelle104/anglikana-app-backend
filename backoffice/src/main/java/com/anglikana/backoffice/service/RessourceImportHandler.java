@@ -12,9 +12,9 @@ import java.util.List;
 
 /**
  * Import de la table {@code ressource}. Colonnes : id (facultatif : seule une photo peut viser une
- * ressource par son id), nom (obligatoire, 150 caractères, unique dans une même église), adresse
- * (255), localisation (POINT WKT facultatif, WGS 84), type_id (obligatoire), eglise_id (obligatoire),
- * responsable_id (clergé, facultatif).
+ * ressource par son id), nom (obligatoire, 150 caractères, unique dans une même église, ou parmi les
+ * ressources sans église), adresse (255), localisation (POINT WKT facultatif, WGS 84), type_id
+ * (facultatif depuis V6), eglise_id (facultatif depuis V6), responsable_id (clergé, facultatif).
  */
 @Service
 public class RessourceImportHandler extends NomParParentImportHandler<Ressource> {
@@ -56,7 +56,7 @@ public class RessourceImportHandler extends NomParParentImportHandler<Ressource>
 
     @Override
     protected Integer idParentDe(Ressource ressource) {
-        return ressource.getEglise().getId();
+        return ressource.getEglise() != null ? ressource.getEglise().getId() : null;
     }
 
     @Override

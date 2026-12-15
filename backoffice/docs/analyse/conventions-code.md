@@ -1,7 +1,9 @@
 # Conventions de code — anglikana-app-backend
 
 > Conventions **observées** dans le code existant (`backoffice/src`, `database/`, `backoffice/migrations/`),
-> relevées le 2026-11-20 sur la branche `features/sprint-3-RBAC`.
+> relevées le 2026-11-20 sur la branche `features/sprint-3-RBAC`. Mise à jour le 2026-12-15 (import
+> généralisé) : collections paginées (§5), journalisation d'un échec d'import (§8), `StatutImport` (§15) ;
+> §7 (contrôleurs et Swagger) déplacé dans [conventions-controleurs.md](conventions-controleurs.md).
 > Ce document décrit ce que fait le code, pas un idéal : les écarts entre fichiers sont listés en fin de document.
 > Voir aussi : [stack-technique.md](stack-technique.md), [INDEX.md](INDEX.md) (fichier de référence de la documentation `backoffice/docs/analyse`).
 
@@ -101,6 +103,10 @@ Modèle type : [ParoisseDTO.java](../../backoffice/src/main/java/com/anglikana/b
 - Géométrie exposée en `tools.jackson.databind.JsonNode` (GeoJSON, Jackson 3).
 - Les types imbriqués propres au DTO sont des `public static class` internes (`ImportLimitesRequest.Feature`).
 - Les enums partagés avec le frontend sont dans `dto/` et sérialisés par code via `@JsonValue` (voir [NiveauHierarchique.java](../../backoffice/src/main/java/com/anglikana/backoffice/dto/NiveauHierarchique.java)).
+- **Collections paginées** (depuis le 2026-12-15, `/api/imports`) : réponse `PageDTO<T>` (`elements`,
+  `page`, `taille`, `totalElements`, `totalPages`). Paramètres `page` (à partir de 0) et `taille` (20
+  par défaut, ramenée à 100 au-delà) ; `400` texte pour une page négative ou une taille inférieure à 1.
+  Le tri se termine par l'identifiant (ordre total). Règles : [regle-rest/06](../regle-rest/06-collections-pagination-tri-filtrage.md).
 
 ---
 
@@ -119,67 +125,9 @@ Modèle type : [ParoisseMapper.java](../../backoffice/src/main/java/com/anglikan
 
 ## 7. Contrôleurs (`controller/`)
 
-### Routes
-- `@RequestMapping("/api/<entite-au-pluriel>")` en minuscules, mots séparés par `-` : `/api/paroisses`, `/api/tableau-bord`, `/api/types-ressource`.
-- Sous-ressources hiérarchiques : `/api/paroisses/{id}/eglises`, `/api/dioceses/{id}/regions`.
-- Paramètres « niveau » passés en texte (`diocese`, `region`…) et convertis par `NiveauHierarchique.depuisCode`.
-
-### Squelette CRUD
-
-| Opération | Signature | Réponses |
-|---|---|---|
-| Liste | `List<XxxDTO> getAll()` | 200 |
-| Détail | `ResponseEntity<XxxDTO> getById(@PathVariable Integer id)` | 200 / 404 |
-| Création | `ResponseEntity<?> create(@RequestBody XxxDTO dto)` | 201 / 400 |
-| Modification | `ResponseEntity<?> update(@PathVariable Integer id, @RequestBody XxxDTO dto)` | 200 / 400 / 404 |
-| Suppression | `ResponseEntity<?> delete(@PathVariable Integer id)` | 204 / 404 |
-
-- Variables : `xxxOptionnel` pour un `Optional`, `saved` / `updated` pour le résultat de `save`.
-- Codes HTTP écrits en numérique : `ResponseEntity.status(201)`, `status(401)`, `status(409)`.
-- Lorsque le service renvoie un `Optional`, enchaînement fonctionnel :
-  ```java
-  return service.getZone(niveau, id)
-          .<ResponseEntity<?>>map(ResponseEntity::ok)
-          .orElse(ResponseEntity.notFound().build());
-  ```
-- Les validations récurrentes sont factorisées en méthodes privées en bas de classe (`niveauGeographique`, `niveauGeographiqueInvalide`).
-- Limites métier en constantes `private static final int` en MAJUSCULES (`LIMITE_RECHERCHE_MAX`).
-
-### Sécurité (depuis le sprint 3)
-- Plus de `@PreAuthorize` ni de rôle ADMIN. Chaque méthode protégée porte les annotations de `security/`
-  (règles complètes dans [securite-authentification.md](securite-authentification.md)) :
-  - créer un enfant : `@NeedAuthorisation(entity = EntiteProtegee.<PARENT>, id = "#dto.<parent>Id")` + `@CascadeAuthorised` ;
-  - modifier ou supprimer : `@NeedAuthorisation(entity = EntiteProtegee.<ENTITE>, id = "#id")` + `@CascadeAuthorised` ;
-  - opération hors hiérarchie : `@LevelRequired(5)` ;
-  - changement de parent dans un `update` : `autorisationService.verifier(EntiteProtegee.<PARENT>, dto.get<Parent>Id(), true)`
-    si l'identifiant diffère du parent actuel.
-- `DELETE` d'une entité de la hiérarchie : `404` si absente, puis `409` texte si
-  `hierarchieService.refusSuppression(...)` renvoie un motif, sinon `deleteById` (logique) et `204`.
-- Lectures `GET /api/**` publiques (règle globale dans [SecurityConfig.java](../../backoffice/src/main/java/com/anglikana/backoffice/config/SecurityConfig.java)),
-  sauf `/api/tableau-bord/**` et `/api/moi`, déclarées `authenticated` avant cette règle.
-- JWT sans état ; le claim `role` porte le nom du rôle (`Doyen`…). Le principal est un
-  `UtilisateurConnecte`, injecté par `@AuthenticationPrincipal` (avec `@Parameter(hidden = true)`).
-
-### Documentation Swagger (depuis le 2026-11-20)
-> Convention **imposée** par `CLAUDE.md` §3.1 pour tout endpoint créé ou modifié, et pas seulement observée.
-
-Chaque contrôleur et chaque endpoint sont annotés avec `io.swagger.v3.oas.annotations.*`, textes en français :
-- `@Tag(name, description)` sur la classe, avec un nom de domaine au pluriel et accentué (« Diocèses », « Églises », « Tableau de bord »).
-- `@Operation(summary, description)` sur chaque méthode. Le `summary` commence par un verbe à l'infinitif (« Lister les… », « Consulter un… »). La `description` précise l'accès et les règles non évidentes. Formules employées :
-  - « Lecture publique, éléments supprimés (etat = -1) exclus. » ;
-  - « Réservé au niveau 5 (Évêque). » ;
-  - « Réservé au responsable de/du <entité> ou de l'un de ses ancêtres. » ;
-  - à la création : « Réservé au responsable de/du <parent> <parent>Id ou de l'un de ses ancêtres. »
-- `403` décrit la cause réelle : « Jeton absent ou niveau 5 requis », « Jeton absent ou hors du
-  périmètre de … » (ajouter « <parent>Id absent » à la création). `404` couvre aussi le parent
-  introuvable produit par `@NeedAuthorisation`, et `409` le refus de suppression (texte).
-- `@ApiResponse` : un par code **réellement renvoyé par le code Java**, jamais un code théorique.
-  - Avec un retour `ResponseEntity<?>`, le succès précise son schéma : `content = @Content(schema = @Schema(implementation = XxxDTO.class))`, ou `array = @ArraySchema(...)` pour une liste.
-  - Les erreurs en texte brut (`400`, `401`, `409`) utilisent `@Content(mediaType = "text/plain", schema = @Schema(implementation = String.class))`.
-  - Les réponses sans corps (`204`, `403`, `404`) utilisent `content = @Content`.
-- `@SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)` sur chaque méthode portant `@LevelRequired` ou `@NeedAuthorisation`, et sur toute route qui exige un jeton en pratique.
-- `@Parameter(description = ...)` sur les `@PathVariable` et `@RequestParam`. Les descriptions répétées dans une classe sont des constantes `private static final String DESCRIPTION_…` (`GeographieController`, `TableauBordController`).
-- Aucune annotation `@Schema` sur les DTO : les schémas sont déduits des getters.
+Routes, squelette CRUD, sécurité des méthodes et documentation Swagger (imposée par `CLAUDE.md` §3.1) :
+voir [conventions-controleurs.md](conventions-controleurs.md). La numérotation des sections suivantes
+est conservée.
 
 ---
 
@@ -202,7 +150,9 @@ Chaque contrôleur et chaque endpoint sont annotés avec `io.swagger.v3.oas.anno
 - Les messages d'erreur sont des phrases complètes destinées à l'utilisateur, avec la valeur fautive et la valeur attendue :
   `"Niveau géographique inconnu : " + code + " (attendu : diocese, region ou district)"`.
 - Pas de Bean Validation (`@Valid`, `@NotNull`) bien que la dépendance soit présente : la validation est manuelle.
-- Pas de logging (aucun `Logger` / `@Slf4j`).
+- Pas de logging, sauf une exception : `ImportService` journalise l'échec technique d'un import en
+  arrière-plan (SLF4J, nom de la classe d'exception seulement, jamais le message, qui pourrait contenir
+  des valeurs des fichiers). Aucune réponse HTTP ne peut porter cette erreur.
 
 ---
 
@@ -302,3 +252,5 @@ Autres points notables :
 - Secrets en clair dans `application.properties` (`jwt.secret`, mot de passe PostgreSQL) alors qu'un `.env` existe.
 - `spring.jpa.hibernate.ddl-auto=update` en configuration principale, alors que le schéma est géré par scripts SQL.
 - `TestController` (`/api/test/...`) est un contrôleur de démonstration du sprint 1.
+- `StatutImport` (import généralisé) est une enum de `entity/`, sérialisée par son nom (`EN_COURS`…),
+  et non une enum de `dto/` sérialisée par un code `@JsonValue`.

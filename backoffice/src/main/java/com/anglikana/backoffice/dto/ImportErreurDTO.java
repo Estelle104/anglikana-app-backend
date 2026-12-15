@@ -1,33 +1,32 @@
 package com.anglikana.backoffice.dto;
 
 /**
- * Une règle non respectée par une ou plusieurs lignes d'un fichier importé. La valeur fautive n'est
- * jamais reprise (données personnelles) : seules la colonne, la règle et les lignes sont données.
+ * Une erreur d'un import (ligne de {@code import_erreur}) : une règle non respectée par une ou
+ * plusieurs lignes d'un fichier, ou par le fichier entier. La valeur fautive n'est jamais reprise.
  */
 public class ImportErreurDTO {
 
-    /** Colonne concernée, ou null pour une erreur qui porte sur toute la ligne. */
+    private String nomFichier;
+    /** Table détectée pour le fichier ; null si son en-tête n'a pas été reconnu. */
+    private String table;
+    /** Colonne concernée ; null pour une erreur sur toute la ligne ou tout le fichier. */
     private String colonne;
-    private String regle;
-    /** Numéros de ligne du fichier (en-tête = ligne 1), en plages : "2-4,9". */
+    private String description;
+    /** Lignes du fichier en plages (en-tête = ligne 1) : "2-4,9" ; null pour tout le fichier. */
     private String lignes;
     private int occurrences;
 
-    public ImportErreurDTO() {
-    }
+    public String getNomFichier() { return nomFichier; }
+    public void setNomFichier(String nomFichier) { this.nomFichier = nomFichier; }
 
-    public ImportErreurDTO(String colonne, String regle, String lignes, int occurrences) {
-        this.colonne = colonne;
-        this.regle = regle;
-        this.lignes = lignes;
-        this.occurrences = occurrences;
-    }
+    public String getTable() { return table; }
+    public void setTable(String table) { this.table = table; }
 
     public String getColonne() { return colonne; }
     public void setColonne(String colonne) { this.colonne = colonne; }
 
-    public String getRegle() { return regle; }
-    public void setRegle(String regle) { this.regle = regle; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
     public String getLignes() { return lignes; }
     public void setLignes(String lignes) { this.lignes = lignes; }

@@ -1,5 +1,6 @@
 package com.anglikana.backoffice.sprint4;
 
+import com.anglikana.backoffice.config.ImportAsyncConfig;
 import com.anglikana.backoffice.entity.Photo;
 import com.anglikana.backoffice.repository.PhotoRepository;
 import com.anglikana.backoffice.repository.ReferencesImportRepository;
@@ -50,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=none")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class,
+@Import({ImportAsyncConfig.class, ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class,
         RoleImportHandler.class, TypeRessourceImportHandler.class, ClergeImportHandler.class,
         DioceseImportHandler.class, RegionImportHandler.class, DistrictImportHandler.class,
         ParoisseImportHandler.class, EgliseImportHandler.class, RessourceImportHandler.class,

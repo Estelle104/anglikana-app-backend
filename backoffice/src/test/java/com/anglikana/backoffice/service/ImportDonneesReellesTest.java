@@ -24,16 +24,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Contrôle des 11 fichiers réels de data/ (« ACA data v1 - &lt;table&gt;.csv »), sans base : les rôles de
- * V5 sont simulés, le reste de la base est vide. Le dossier data/ est exclu du dépôt (données
- * personnelles) : sans lui, le test est ignoré. Seuls des numéros de ligne sont vérifiés.
+ * Contrôle des 11 fichiers réels de data/ (« ACA data v1 - &lt;table&gt;.csv »), corrigés à la source le
+ * 2026-12-15, sans base : les rôles de V5 sont simulés, le reste de la base est vide. Le dossier data/
+ * est exclu du dépôt (données personnelles) : sans lui, le test est ignoré. Aucune valeur n'est vérifiée.
  */
 class ImportDonneesReellesTest {
 
     private static final Path DATA = Path.of("..", "data");
 
     @Test
-    void lesFichiersDeDataSontRefusesPourLesErreursConnues() throws IOException {
+    void lesFichiersDeDataPassentSansErreur() throws IOException {
         assumeTrue(Files.isDirectory(DATA), "dossier data/ absent");
         List<FichierSource> fichiers = new ArrayList<>();
         try (Stream<Path> chemins = Files.list(DATA)) {
@@ -50,17 +50,16 @@ class ImportDonneesReellesTest {
 
         assertThat(resultat.fichiers()).extracting(FichierLu::table).containsExactly(TableImport.values());
         assertThat(resultat.lignesLues()).isEqualTo(439);
-        assertThat(ImportExecuteurTest.erreurs(resultat)).containsExactly(
-                "ACA data v1 - clerge.csv | email | Format invalide (attendu : nom@domaine.tld) | 9",
-                "ACA data v1 - clerge.csv | role_id | Doit être un entier strictement positif | 24,70",
-                "ACA data v1 - clerge.csv | telephone | Format invalide (attendu : mobile malgache, 03X XX XXX XX "
-                        + "ou +261 3X XX XXX XX) | 72",
-                "ACA data v1 - eglise.csv | paroisse_id | Valeur obligatoire | 222",
-                "ACA data v1 - horaire_culte.csv | id | Identifiant en double dans le fichier | 2-3",
-                "ACA data v1 - photos.csv | entite_id | Introuvable dans le fichier de la table ressource "
-                        + "(aucune ligne de même id) | 4",
-                "ACA data v1 - ressource.csv | eglise_id | Valeur obligatoire | 17,27-31,38",
-                "ACA data v1 - ressource.csv | type_id | Valeur obligatoire | 18,27-29,34-35,38");
-        assertThat(resultat.erreurs().getTotal()).isEqualTo(22);
+        assertThat(ImportExecuteurTest.erreurs(resultat)).isEmpty();
+
+        // Ressources sans église ou sans type (facultatifs depuis V6) acceptées.
+        List<? extends LigneValidee<?>> ressources = resultat.lignes().get(TableImport.RESSOURCE);
+        assertThat(ressources).hasSize(38);
+        assertThat(ressources).filteredOn(ligne -> ligne.cible("eglise_id") == null).hasSize(7);
+        assertThat(ressources).filteredOn(ligne -> ligne.cible("type_id") == null).hasSize(7);
+
+        // Photo 3 (ligne 4) : ressource d'id 1 du fichier.
+        LigneValidee<?> photoRessource = resultat.lignes().get(TableImport.PHOTO).get(2);
+        assertThat(photoRessource.cible("entite_id").ligne()).isSameAs(ressources.get(0));
     }
 }

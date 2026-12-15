@@ -84,19 +84,6 @@ class CollecteurErreursImportTest {
     }
 
     @Test
-    void usageSansFichierConserve() {
-        CollecteurErreursImport erreurs = new CollecteurErreursImport();
-        erreurs.ajouter("nom", "Valeur obligatoire", 4);
-        erreurs.ajouter("nom", "Valeur obligatoire", 3);
-
-        assertThat(erreurs.versDTO()).singleElement().satisfies(dto -> {
-            assertThat(dto.getLignes()).isEqualTo("3-4");
-            assertThat(dto.getOccurrences()).isEqualTo(2);
-        });
-        assertThat(erreurs.versEntites(null).get(0).getNomFichier()).isEmpty();
-    }
-
-    @Test
     void plages() {
         assertThat(CollecteurErreursImport.enPlages(new TreeSet<>(List.of(1)))).isEqualTo("1");
         assertThat(CollecteurErreursImport.enPlages(new TreeSet<>(List.of(1, 2, 3, 5, 7, 8)))).isEqualTo("1-3,5,7-8");

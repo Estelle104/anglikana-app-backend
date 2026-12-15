@@ -49,6 +49,7 @@ Les champs `name`, `description`, `url`, `licenses`, `developers` et `scm` du `p
 | JPA | `spring.jpa.hibernate.ddl-auto` | `update` |
 | JWT | `jwt.secret` | clé HMAC base64, écrite en clair (voir « Écarts connus ») |
 | JWT | `jwt.expiration` | `86400000` ms (24 h) |
+| Envoi de fichiers | `spring.servlet.multipart.max-file-size` / `max-request-size` / `file-size-threshold` | `2MB` / `25MB` / `25MB` : au-delà, `413` ; fichiers gardés en mémoire, jamais écrits sur disque (import généralisé, [module-import-jobs.md](module-import-jobs.md)) |
 
 En Docker, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` et
 `JWT_SECRET` (fournis par `docker-compose.yml` depuis `.env`) écrasent ces valeurs grâce au
@@ -102,11 +103,14 @@ le volume, donc toutes les données existantes).
 | `V4__sprint4_roles_rollback.sql` | Annulation : les Diacres perdent leur rôle (`role_id = NULL`), retour à `id = niveau`, `ck_role_niveau` de 1 à 5 |
 | `V5__sprint4_niveaux.sql` | Échelle des niveaux inversée : `niveau = 6 - niveau` (Évêque 1 … Katekista 5, Diacre 6, soit niveau = id), en deux étapes à cause de `uk_role_niveau` ; `ck_role_niveau` devient `niveau >= 1`. Chaque clergé garde les mêmes droits. Idempotent : l'inversion n'a lieu que si l'Évêque a encore le niveau 5 |
 | `V5__sprint4_niveaux_rollback.sql` | Annulation : retour à l'échelle V4 (5 à 0), `ck_role_niveau` de 0 à 5. Refusée (exception) tant qu'un rôle de niveau supérieur à 6 existe |
+| `V6__sprint4_ressource_rattachement_facultatif.sql` | `ressource.eglise_id` et `ressource.type_id` deviennent facultatifs (`DROP NOT NULL`, clés étrangères conservées). Idempotent |
+| `V6__sprint4_ressource_rattachement_facultatif_rollback.sql` | Annulation (`SET NOT NULL`). Refusée (exception) tant qu'une ressource n'a pas d'église ou de type |
 
-À appliquer dans l'ordre V2, V3, V4 puis V5. V2 et V3 testés le 2026-11-20, V4 le 2026-12-15, sur une base
+À appliquer dans l'ordre V2, V3, V4, V5 puis V6. V2 et V3 testés le 2026-11-20, V4 le 2026-12-15, sur une base
 neuve et sur une base à l'ancien schéma : migration, réexécution, rollback, puis nouvelle migration. V5
 testée le 2026-12-15 sur une base neuve : rollback, migration, réexécution, rollback refusé avec un rôle
-de niveau 7.
+de niveau 7. V6 testée le 2026-12-15 sur une base neuve : rollback, migration, réexécution, rollback
+refusé avec une ressource sans église.
 
 ## Décisions techniques et raisons
 
@@ -145,6 +149,11 @@ de niveau 7.
   colonne `etat` (défaut 1, grâce à `@ColumnDefault`), mais ni les contraintes ni les nouveaux rôles.
   V3 reste donc nécessaire.
 - Dans `400-data.sql`, `contribution` et `photo` n'ont aucune donnée.
+- **`400-data.sql` entièrement commenté dans la copie de travail** (constaté le 2026-12-15) : une base
+  neuve n'a ni rôles, ni jeu de démonstration, ni compte. Personne ne peut alors se connecter pour lancer
+  le premier import : `/api/auth/register` exige un clergé existant. Un premier compte de niveau 1 est
+  à prévoir ([securite-authentification.md](securite-authentification.md)). Les descriptions de
+  `400-data.sql` ci-dessus restent celles du jeu commenté.
 - **Comptes de test au mot de passe connu dans `400-data.sql`** : ils sont créés sur toute base neuve,
   y compris en production. Aucun profil ne les sépare des données de démonstration.
 - Les autres écarts de style sont listés dans [conventions-code.md §15](conventions-code.md).
@@ -152,6 +161,10 @@ de niveau 7.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Migration V6 (ressource : église et type facultatifs) ; `002-table.sql` aligné ; écart : `400-data.sql` entièrement commenté.
+
+2026-12-15 — Limites multipart de l'import généralisé (2 Mo par fichier, 25 Mo par requête).
 
 2026-12-15 — Script `003-technique.sql` (tables d'historique des imports), exécuté après `002-table.sql`.
 

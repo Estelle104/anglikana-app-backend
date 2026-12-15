@@ -1,5 +1,6 @@
 package com.anglikana.backoffice.sprint4;
 
+import com.anglikana.backoffice.config.ImportAsyncConfig;
 import com.anglikana.backoffice.entity.ImportErreur;
 import com.anglikana.backoffice.repository.ReferencesImportRepository;
 import com.anglikana.backoffice.repository.VerrouImportRepository;
@@ -43,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=none")
-@Import({ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class, RoleImportHandler.class,
+@Import({ImportAsyncConfig.class, ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class, RoleImportHandler.class,
         TypeRessourceImportHandler.class, ClergeImportHandler.class, DioceseImportHandler.class,
         RegionImportHandler.class, DistrictImportHandler.class, ParoisseImportHandler.class,
         EgliseImportHandler.class, RessourceImportHandler.class, HoraireCulteImportHandler.class,
@@ -63,6 +64,15 @@ class ImportControlePostgisIntegrationTest {
         dioceseActif = inserer("INSERT INTO diocese (nom) VALUES ('Testcontrole Actif') RETURNING id");
         dioceseSupprime = inserer("INSERT INTO diocese (nom, etat) VALUES ('Testcontrole Supprime', -1) RETURNING id");
         inserer("INSERT INTO region (nom, diocese_id) VALUES ('Testcontrole Nord', " + dioceseActif + ") RETURNING id");
+        // Rôles supposés en base (créés s'ils manquent : base sans jeu de démonstration), annulés à la fin.
+        roleSiAbsent("Évêque", 1);
+        roleSiAbsent("Diacre", 6);
+    }
+
+    private void roleSiAbsent(String nom, int niveau) {
+        em.getEntityManager().createNativeQuery("INSERT INTO role (nom, niveau) SELECT :nom, :niveau "
+                        + "WHERE NOT EXISTS (SELECT 1 FROM role WHERE niveau = :niveau)")
+                .setParameter("nom", nom).setParameter("niveau", niveau).executeUpdate();
     }
 
     private int inserer(String sql) {

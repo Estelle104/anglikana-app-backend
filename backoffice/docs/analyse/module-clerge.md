@@ -26,9 +26,9 @@ l'utilisateur connecté ([securite-authentification.md](securite-authentificatio
 |---|---|---|---|
 | `GET` | `/api/clerges` | public | `200` liste des membres actifs |
 | `GET` | `/api/clerges/{id}` | public | `200` / `404` (introuvable ou supprimé) |
-| `POST` | `/api/clerges` | niveau 5 | `201` `ClergeDTO` / `403` |
-| `PUT` | `/api/clerges/{id}` | niveau 5 | `200` / `403` / `404` |
-| `DELETE` | `/api/clerges/{id}` | niveau 5 | `204` (passage à `etat = -1`) / `403` / `404` / `409` texte s'il est encore responsable d'une entité ou d'une ressource active |
+| `POST` | `/api/clerges` | niveau 1 | `201` `ClergeDTO` / `403` |
+| `PUT` | `/api/clerges/{id}` | niveau 1 | `200` / `403` / `404` |
+| `DELETE` | `/api/clerges/{id}` | niveau 1 | `204` (passage à `etat = -1`) / `403` / `404` / `409` texte s'il est encore responsable d'une entité ou d'une ressource active |
 
 Le `409` vient de `HierarchieService.estResponsableActif` (`existsByResponsableId` sur les six
 repositories). Un clergé supprimé ne donne plus aucun droit, et son compte ne peut plus se connecter.
@@ -49,16 +49,17 @@ est mis à `null` sans erreur.
   ecclésiastique affiché, `role` porte les droits applicatifs.
 - **Responsable facultatif partout** : une entité peut exister sans responsable (`responsable_id`
   nullable, sans `ON DELETE`).
-- **Le rôle porte les droits** (sprint 3) : `roleId` fixe le niveau (5 Évêque … 1 Katekista). Le CRUD
-  du clergé est donc réservé au niveau 5.
+- **Le rôle porte les droits** (sprint 3) : `roleId` fixe le niveau (1 Évêque … 5 Katekista, 6 Diacre ;
+  échelle inversée par la V5). Le CRUD du clergé est donc réservé au niveau 1.
 
 ## État actuel connu
 
 CRUD fonctionnel, sans test dédié. Les rôles ne sont pas exposés par l'API : aucun contrôleur pour
 `Role`, les identifiants sont ceux de `400-data.sql` ([entites-sans-api.md](entites-sans-api.md)).
 
-L'import du clergé par fichier CSV (`POST /api/clerges/imports`, puis l'import généralisé de toutes les
-tables) est décrit dans [module-import.md](module-import.md).
+L'import du clergé par fichier CSV se fait par l'import généralisé de toutes les tables
+(`POST /api/imports`, [module-import-jobs.md](module-import-jobs.md)) ; ses règles par colonne sont dans
+[module-import.md](module-import.md). L'endpoint `POST /api/clerges/imports` a été retiré le 2026-12-15.
 
 ## Écarts connus avec le code / dette identifiée
 
@@ -67,6 +68,10 @@ tables) est décrit dans [module-import.md](module-import.md).
 - Les données personnelles (téléphone, e-mail, date de naissance) sont exposées par un `GET` public.
 
 ## Dernière mise à jour
+
+2026-12-15 — Accès décrits avec l'échelle inversée de la V5 (niveau 1 = Évêque), oubliés lors de la phase 1.
+
+2026-12-15 — Import du clergé par fichier : uniquement par l'import généralisé (`POST /api/clerges/imports` retiré).
 
 2026-12-15 — Renvoi vers [module-import.md](module-import.md) pour l'import du clergé par fichier.
 

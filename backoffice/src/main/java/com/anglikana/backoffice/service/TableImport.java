@@ -55,7 +55,7 @@ public enum TableImport {
             List.of(new Reference("paroisse_id", PAROISSE, true), new Reference("responsable_id", CLERGE, false))),
     RESSOURCE("ressource", false, false,
             List.of("id", "nom", "adresse", "localisation", "type_id", "eglise_id", "responsable_id"),
-            List.of(new Reference("type_id", TYPE_RESSOURCE, true), new Reference("eglise_id", EGLISE, true),
+            List.of(new Reference("type_id", TYPE_RESSOURCE, false), new Reference("eglise_id", EGLISE, false),
                     new Reference("responsable_id", CLERGE, false))),
     HORAIRE_CULTE("horaire_culte", false, false,
             List.of("id", "jour", "libelle", "debut", "fin", "eglise_id"),

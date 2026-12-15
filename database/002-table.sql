@@ -153,8 +153,8 @@ CREATE TABLE ressource (
     nom             VARCHAR(150) NOT NULL,
     adresse         VARCHAR(255),
     localisation    GEOMETRY(Point, 4326),
-    type_id         INT NOT NULL,
-    eglise_id       INT NOT NULL,
+    type_id         INT,           -- facultatif (V6) : type pas encore défini
+    eglise_id       INT,           -- facultatif (V6) : ressource rattachée à aucune église
     responsable_id  INT,
     etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
     CONSTRAINT fk_ressource_type
