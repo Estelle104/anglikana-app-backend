@@ -57,6 +57,9 @@ est mis à `null` sans erreur.
 CRUD fonctionnel, sans test dédié. Les rôles ne sont pas exposés par l'API : aucun contrôleur pour
 `Role`, les identifiants sont ceux de `400-data.sql` ([entites-sans-api.md](entites-sans-api.md)).
 
+L'import du clergé par fichier CSV (`POST /api/clerges/imports`, puis l'import généralisé de toutes les
+tables) est décrit dans [module-import.md](module-import.md).
+
 ## Écarts connus avec le code / dette identifiée
 
 - Pas de validation : `nom` obligatoire en base, mais non vérifié en Java ; format de l'`email` non
@@ -64,6 +67,8 @@ CRUD fonctionnel, sans test dédié. Les rôles ne sont pas exposés par l'API :
 - Les données personnelles (téléphone, e-mail, date de naissance) sont exposées par un `GET` public.
 
 ## Dernière mise à jour
+
+2026-12-15 — Renvoi vers [module-import.md](module-import.md) pour l'import du clergé par fichier.
 
 2026-11-20 — Sprint 3 : CRUD réservé au niveau 5, suppression logique (`etat`), refus `409` d'un responsable actif (corrige l'erreur 500), `findAvecRoleById`.
 

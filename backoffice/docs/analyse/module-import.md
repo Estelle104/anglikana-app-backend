@@ -23,7 +23,7 @@ La mise en place se fait en 5 phases, validées une à une :
 |---|---|---|
 | 1 | Inversion des niveaux : 1 = Évêque ([securite-authentification.md](securite-authentification.md)) | livrée le 2026-12-15 |
 | 2 | Tables techniques, lecture des fichiers, mapping fichier → table | livrée le 2026-12-15 |
-| 3 | Contrôle des valeurs et des références, sans écriture | à faire |
+| 3 | Contrôle des valeurs et des références, sans écriture | livrée le 2026-12-15 |
 | 4 | Écriture en tout ou rien | à faire |
 | 5 | Job asynchrone, endpoint unique, retrait de l'import du clergé | à faire |
 
@@ -50,7 +50,8 @@ Contraintes :
 
 **`service/TableImport`** (enum, le mapping) : pour chaque table, son nom en base, son ordre
 (`getOrdre()`, 1 à 11), ses colonnes attendues, l'id obligatoire ou facultatif, le caractère
-référentiel, et ses références (`Reference(colonne, table parente)`).
+référentiel, et ses références (`Reference(colonne, table parente, obligatoire)`). Le responsable est
+toujours facultatif, le parent et le rôle obligatoires.
 
 | Ordre | Table | Colonnes | Références | Id |
 |---|---|---|---|---|
@@ -111,6 +112,51 @@ méthode `lire…` renvoie `null` si le format est invalide.
 
 `ClergeImportService` délègue sa normalisation à cette classe.
 
+**Contrôle et résolution (phase 3)** :
+
+- **`service/ImportExecuteur.controler(fichiers)`** (`@Transactional(readOnly = true)`) : lecture du lot,
+  phase « valeurs » de chaque fichier lisible, puis phase « références » table par table, dans l'ordre.
+  Il renvoie un `ResultatControle(fichiers, lignes par table, erreurs)` ; `lignesLues()` additionne les
+  lignes des fichiers lisibles. Il exige un traitement par table, et un seul.
+- **`service/ImportTableHandler<E>`** (abstraite), une sous-classe `@Service` par table :
+  - `valider(fichier, erreurs)` contrôle le nombre de champs, l'id (entier strictement positif,
+    obligatoire selon la table, unique dans le fichier) et le format des références, puis construit
+    l'entité avec `construire` ;
+  - `resoudre(lignes, contexte, erreurs)` résout les références, appelle `apresResolution`, rapproche
+    les référentiels de la base (`existantAReutiliser`) et signale les doublons de clé métier
+    (`cles`, `clesEnBase`) dans le fichier, puis parmi les lignes actives en base (sauf pour les
+    référentiels).
+- **`service/NomParParentImportHandler<E>`** : clé métier (nom, parent) pour diocèse (nom seul), région,
+  district, paroisse, église et ressource.
+- **`service/ControleLigne`** : lecture contrôlée d'une colonne. Méthodes : `texte` (longueur),
+  `entierPositif`, `entier` (minimum), `datePassee`, `heure`, `telephone`, `email`, `url`, `parmi` (liste
+  fermée, forme canonique), `point` et `polygone` (WKT). Chacune renvoie `null` et consigne l'erreur.
+- **`service/LigneValidee<E>`** : une ligne contrôlée, avec son fichier, son numéro, son id de fichier,
+  l'entité à créer, ses références brutes, ses cibles résolues, un indicateur d'erreur, et l'id en base
+  réutilisé (référentiels).
+  - Une cible (`Cible`) est soit une ligne du lot, soit une ligne en base (`idBase`), soit
+    non vérifiable.
+  - `cle()` renvoie `L<id fichier>` ou `B<id base>`, qui sert à comparer les doublons sous un même
+    parent.
+- **`service/ContexteImport`** : tables lisibles et illisibles du lot, lignes indexées par id de
+  fichier, résolution des références. Les id actifs en base sont lus une fois par table, par
+  **`repository/ReferencesImportRepository.idsActifs(table)`** (SQL natif, liste blanche indexée par
+  `TableImport`, filtre `etat = 1` sur les tables à suppression logique).
+
+**Règles par table** (en plus de l'id et des références) :
+
+| Table | Colonnes contrôlées | Clé de doublon |
+|---|---|---|
+| role | nom obligatoire (100), niveau obligatoire (entier `>= 1`), description | niveau ; nom. Même niveau et même nom en base : réutilisé. Même niveau et autre nom, ou même nom et autre niveau : erreur |
+| type_ressource | nom obligatoire (100) | nom. Même nom en base : réutilisé |
+| clerge | nom obligatoire (100), prenom (100), date_naissance jj/mm/aaaa et pas dans le futur, hierarchie obligatoire et égale au nom du rôle visé (enregistrée sous ce nom), telephone (mobile malgache, `+261 3X XX XXX XX`), email (150, minuscules) | (nom, prénom), téléphone ou e-mail |
+| diocese | nom obligatoire (150), carte_qgis (POLYGON WKT), presentation, coordonnees (100) | nom |
+| region, district, paroisse | nom obligatoire (150), carte_qgis (POLYGON WKT) | (nom, parent) |
+| eglise | nom obligatoire (150), adresse (255), localisation (POINT WKT), historique, lien_facebook (http(s), 255) | (nom, paroisse) |
+| ressource | nom obligatoire (150), adresse (255), localisation (POINT WKT) | (nom, église) |
+| horaire_culte | jour obligatoire (Lundi à Dimanche, forme canonique), libelle (150), debut obligatoire, fin facultative et après debut (HH:mm ou HH:mm:ss) | (église, jour, début) |
+| photo | url obligatoire (http(s), 255), description (255), date_ajout aaaa-mm-jj et pas dans le futur (date du jour si vide), type_entite obligatoire (eglise, ressource ou clerge), entite_id obligatoire, résolu dans la table de type_entite | (type, entité, url) |
+
 **Géométries** : les valeurs WKT des fichiers (`carte_qgis`, `localisation`) sont lues par
 `GeometrieMapper.depuisWkt` et `pointDepuisWkt` ([module-geographie.md](module-geographie.md)).
 
@@ -138,32 +184,56 @@ méthode `lire…` renvoie `null` si le format est invalide.
   contrôle applicatif.
 - **Tables techniques dans `003-technique.sql`**, séparées des tables métier de `002-table.sql`
   (choix de l'utilisateur).
+- **Résolution « lot, sinon base »** : une référence vise le fichier de sa table s'il est dans le lot,
+  même si la ligne existe aussi en base. On peut ainsi importer une table seule contre des données déjà
+  en place, sans ambiguïté sur le sens d'un id.
+- **Référence vers un fichier illisible non vérifiée** : l'import échoue déjà sur ce fichier, et des
+  centaines d'erreurs « introuvable » masqueraient la vraie cause.
+- **Doublon contre la base seulement si le parent est en base** : une clé « sous un parent du lot »
+  (`L…`) ne peut pas exister en base.
+- **`debut` obligatoire et `fin` facultative pour un horaire**, alors que la base accepte les deux
+  vides : un horaire sans début n'a pas de sens. **Nom de rôle unique dans le fichier**, en plus du
+  niveau.
+- **Contrôle sans écriture d'abord** : toutes les erreurs de tous les fichiers sont connues avant toute
+  écriture, ce qui rend le tout ou rien (phase 4) simple.
 - **Statuts en français, alignés sur R-ASY-02** : `EN_ATTENTE` / `EN_COURS` / `REUSSI` / `ECHOUE`
   correspondent à `pending` / `running` / `succeeded` / `failed`.
 
 ## État actuel connu
 
-- Phase 2 livrée le 2026-12-15 : tables, entités, mapping, lecture d'un lot, collecte des erreurs.
-  **Aucun endpoint** n'utilise encore l'import généralisé.
+- Phases 2 et 3 livrées le 2026-12-15 : tables, entités, mapping, lecture d'un lot, collecte des
+  erreurs, contrôle complet des valeurs et des références (`ImportExecuteur.controler`). **Rien n'est
+  encore écrit, et aucun endpoint** n'utilise l'import généralisé.
 - Couverture : `TableImportTest` (8 tests, dont les 11 en-têtes réels de `data/`), `LecteurCsvTest` (11),
   `CollecteurErreursImportTest` (6), `ValeursImportTest` (7), `GeometrieMapperTest` (WKT) et
   `ImportHistoriquePostgisIntegrationTest` (5, sur base réelle) ([tests.md](tests.md)).
-- Fichiers de `data/` (exclus du dépôt) : leurs en-têtes sont reconnus. Le contrôle des valeurs
-  (phase 3) devra signaler au moins :
-  - `role_id = 0` aux lignes 24 et 70 du clergé ;
-  - une église sans `paroisse_id` ;
-  - 7 ressources sans `type_id` ou sans `eglise_id` ;
-  - l'id 1 en double dans les horaires ;
-  - une photo qui vise une ressource sans id.
+- Couverture de la phase 3 : `ImportExecuteurTest` (13 tests, règles de chaque table),
+  `ImportDonneesReellesTest` (fichiers de `data/`, ignoré sans ce dossier) et
+  `ImportControlePostgisIntegrationTest` (3 tests, base réelle).
+- **Fichiers de `data/`** (exclus du dépôt), contrôlés le 2026-12-15 : 439 lignes lues, **22 erreurs**
+  regroupées en 8 lignes, donc rien ne serait écrit :
+  - clerge : e-mail invalide (ligne 9), `role_id = 0` (lignes 24 et 70), téléphone invalide (ligne 72) ;
+  - eglise : `paroisse_id` vide (ligne 222) ;
+  - ressource : `eglise_id` vide (lignes 17, 27-31, 38), `type_id` vide (lignes 18, 27-29, 34-35, 38) ;
+  - horaire_culte : id 1 en double (lignes 2-3) ;
+  - photos : la ressource 1 est introuvable (ligne 4 ; les ressources du fichier n'ont pas d'id).
+
+  Tout le reste est conforme. Les rôles Évêque … Diacre seraient rapprochés de la base, et
+  « Responsable » (niveau 7) créé. Ces lignes sont à corriger à la source.
 
 ## Écarts connus avec le code / dette identifiée
 
 - **Deux imports coexistent** jusqu'à la phase 5 : l'import du clergé (`ClergeImportService`,
   `POST /api/clerges/imports`) et le socle de l'import généralisé.
 - `ImportErreurDTO` (import du clergé) nomme `regle` ce que `import_erreur` nomme `description`.
-- Les tests se lancent dans le conteneur JDK 21 sur une copie des sources ([tests.md](tests.md)) : le
-  poste n'a pas de `javac` 21, et le montage Docker du disque externe est instable.
+- Les tests se lancent dans le conteneur JDK 21, sur les sources envoyées par un flux `tar`
+  ([tests.md](tests.md)) : le poste n'a pas de `javac` 21, et le montage Docker du disque externe est
+  instable.
+- Le clergé exige désormais un `id` (il relie les fichiers), alors que l'import du clergé seul
+  l'ignore. Les deux règles coexistent jusqu'à la phase 5.
 
 ## Dernière mise à jour
+
+2026-12-15 — Phase 3 : contrôle des valeurs et des références sans écriture (traitements par table, `ContexteImport`, `ImportExecuteur.controler`, `ReferencesImportRepository`) ; règles par table ; rapport sur les fichiers de `data/`.
 
 2026-12-15 — Création du fichier : phase 2 de l'import généralisé (tables techniques, `TableImport`, `LecteurCsv.lireLot`, `CollecteurErreursImport` par fichier, `ValeursImport`).

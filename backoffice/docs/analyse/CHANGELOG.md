@@ -127,3 +127,14 @@ erreur identique), mapping `TableImport` (table détectée par l'en-tête, ordre
 `photo`), `LecteurCsv.lireLot` (erreurs de fichier non bloquantes, table en double),
 `CollecteurErreursImport` par fichier, `ValeursImport`, et lecture WKT de `GeometrieMapper`. INDEX : ligne
 et règle de frontière de l'import. 185 tests.
+
+## 2026-12-15 — Import généralisé, phase 3 : contrôle des valeurs et des références
+Fichiers impactés : `module-import.md`, `INDEX.md`, `module-clerge.md`, `structure-backoffice.md`,
+`tests.md`.
+
+Contrôle complet d'un lot sans écriture : traitement par table (`ImportTableHandler`,
+`NomParParentImportHandler`, 11 traitements), `ControleLigne`, `LigneValidee`, `ContexteImport`
+(résolution « lot, sinon base », référence vers un fichier illisible non vérifiée),
+`ReferencesImportRepository`, `ImportExecuteur.controler`. Règles par table, réutilisation des rôles et
+des types de ressource, doublons dans le fichier et en base. Rapport sur les fichiers de `data/`
+(22 erreurs). `module-clerge.md` renvoie vers `module-import.md` pour l'import par fichier. 202 tests.

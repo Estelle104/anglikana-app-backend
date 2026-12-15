@@ -36,30 +36,30 @@ public enum TableImport {
             List.of()),
     CLERGE("clerge", true, false,
             List.of("id", "nom", "prenom", "date_naissance", "hierarchie", "telephone", "email", "role_id"),
-            List.of(new Reference("role_id", ROLE))),
+            List.of(new Reference("role_id", ROLE, true))),
     DIOCESE("diocese", true, false,
             List.of("id", "nom", "carte_qgis", "presentation", "coordonnees", "responsable_id"),
-            List.of(new Reference("responsable_id", CLERGE))),
+            List.of(new Reference("responsable_id", CLERGE, false))),
     REGION("region", true, false,
             List.of("id", "nom", "carte_qgis", "diocese_id", "responsable_id"),
-            List.of(new Reference("diocese_id", DIOCESE), new Reference("responsable_id", CLERGE))),
+            List.of(new Reference("diocese_id", DIOCESE, true), new Reference("responsable_id", CLERGE, false))),
     DISTRICT("district", true, false,
             List.of("id", "nom", "carte_qgis", "region_id", "responsable_id"),
-            List.of(new Reference("region_id", REGION), new Reference("responsable_id", CLERGE))),
+            List.of(new Reference("region_id", REGION, true), new Reference("responsable_id", CLERGE, false))),
     PAROISSE("paroisse", true, false,
             List.of("id", "nom", "carte_qgis", "district_id", "responsable_id"),
-            List.of(new Reference("district_id", DISTRICT), new Reference("responsable_id", CLERGE))),
+            List.of(new Reference("district_id", DISTRICT, true), new Reference("responsable_id", CLERGE, false))),
     EGLISE("eglise", true, false,
             List.of("id", "nom", "adresse", "localisation", "historique", "paroisse_id", "responsable_id",
                     "lien_facebook"),
-            List.of(new Reference("paroisse_id", PAROISSE), new Reference("responsable_id", CLERGE))),
+            List.of(new Reference("paroisse_id", PAROISSE, true), new Reference("responsable_id", CLERGE, false))),
     RESSOURCE("ressource", false, false,
             List.of("id", "nom", "adresse", "localisation", "type_id", "eglise_id", "responsable_id"),
-            List.of(new Reference("type_id", TYPE_RESSOURCE), new Reference("eglise_id", EGLISE),
-                    new Reference("responsable_id", CLERGE))),
+            List.of(new Reference("type_id", TYPE_RESSOURCE, true), new Reference("eglise_id", EGLISE, true),
+                    new Reference("responsable_id", CLERGE, false))),
     HORAIRE_CULTE("horaire_culte", false, false,
             List.of("id", "jour", "libelle", "debut", "fin", "eglise_id"),
-            List.of(new Reference("eglise_id", EGLISE))),
+            List.of(new Reference("eglise_id", EGLISE, true))),
     PHOTO("photo", false, false,
             List.of("id", "url", "description", "date_ajout", "type_entite", "entite_id"),
             List.of());
@@ -131,7 +131,12 @@ public enum TableImport {
         return enTete.stream().distinct().filter(table.colonnes::contains).count();
     }
 
-    /** Colonne d'une table qui désigne une ligne d'une autre table (sa table parente). */
-    public record Reference(String colonne, TableImport table) {
+    /**
+     * Colonne d'une table qui désigne une ligne d'une autre table (sa table parente).
+     *
+     * @param obligatoire vrai si la colonne doit être remplie (clé étrangère NOT NULL, ou rôle du
+     *                    clergé) ; le responsable est toujours facultatif
+     */
+    public record Reference(String colonne, TableImport table, boolean obligatoire) {
     }
 }

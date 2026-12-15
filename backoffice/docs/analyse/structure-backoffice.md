@@ -67,7 +67,12 @@ backoffice/src/main/java/com/anglikana/backoffice/
 | `CustomUserDetailsService` | Chargement d'un `Utilisateur` pour Spring Security |
 
 Classes de l'import par fichiers ([module-import.md](module-import.md)) : `TableImport` (enum),
-`LecteurCsv`, `CollecteurErreursImport`, `ValeursImport`, `ImportCsvException`, `ClergeImportService`.
+`LecteurCsv`, `CollecteurErreursImport`, `ValeursImport`, `ImportCsvException`, `ClergeImportService` ;
+contrôle de l'import généralisé : `ImportExecuteur`, `ContexteImport`, `ControleLigne`, `LigneValidee`,
+`ImportTableHandler` et `NomParParentImportHandler` (abstraites), et un traitement `@Service` par table
+(`RoleImportHandler`, `TypeRessourceImportHandler`, `ClergeImportHandler`, `DioceseImportHandler`,
+`RegionImportHandler`, `DistrictImportHandler`, `ParoisseImportHandler`, `EgliseImportHandler`,
+`RessourceImportHandler`, `HoraireCulteImportHandler`, `PhotoImportHandler`).
 
 **`repository/`**
 
@@ -75,11 +80,12 @@ Classes de l'import par fichiers ([module-import.md](module-import.md)) : `Table
   `Diocese`, `District`, `Eglise`, `HoraireCulte`, `Paroisse`, `Photo`, `Region`, `Ressource`, `Role`,
   `TypeRessource`, `Utilisateur`, et pour l'historique des imports `ImportJob`, `ImportFichier`,
   `ImportErreur`.
-- 3 classes `@Repository` en SQL natif via `EntityManager` :
+- 5 classes `@Repository` en SQL natif via `EntityManager` :
   - `GeographieRepository` : requêtes PostGIS ([module-geographie.md](module-geographie.md)) ;
   - `HierarchieStatistiqueRepository` : agrégations du tableau de bord ([module-tableau-bord.md](module-tableau-bord.md)) ;
   - `PerimetreRepository` : chaîne des responsables et racines d'un clergé ([securite-authentification.md](securite-authentification.md)) ;
-  - `VerrouImportRepository` : verrou applicatif `pg_advisory_xact_lock` des imports ([module-import.md](module-import.md)).
+  - `VerrouImportRepository` : verrou applicatif `pg_advisory_xact_lock` des imports ([module-import.md](module-import.md)) ;
+  - `ReferencesImportRepository` : id des lignes actives d'une table, pour les références des fichiers d'import ([module-import.md](module-import.md)).
 
 **`entity/`** (13 classes) : `Diocese`, `Region`, `District`, `Paroisse`, `Eglise`, `Clerge`, `Role`,
 `Utilisateur`, `Ressource`, `TypeRessource`, `HoraireCulte`, `Contribution`, `Photo`. Elles reflètent
@@ -129,6 +135,8 @@ ni package `exception`, ni configuration Jackson. Le seul `@RestControllerAdvice
 - `TestController` est un contrôleur de démonstration du sprint 1.
 
 ## Dernière mise à jour
+
+2026-12-15 — Import généralisé, phase 3 : `ImportExecuteur`, `ContexteImport`, `ControleLigne`, `LigneValidee`, traitements par table, `ReferencesImportRepository`.
 
 2026-12-15 — Classes de l'import généralisé (phase 2) : entités et repositories d'historique, `TableImport`, `ValeursImport` ; inventaire des classes de l'import du clergé.
 
