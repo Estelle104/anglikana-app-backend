@@ -10,6 +10,6 @@ COPY src ./src
 
 EXPOSE 8084
 
-# En développement, docker-compose.yml monte ./backoffice sur /app : spring-boot:run recompile
-# le code de l'hôte et DevTools recharge l'application à chaud.
+# spring-boot:run compile et lance les sources copiées dans l'image. Elles ne sont pas montées depuis
+# l'hôte (voir docker-compose.yml) : après une modification du code, docker compose up --build.
 CMD ["mvn", "spring-boot:run"]
