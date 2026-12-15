@@ -1,6 +1,8 @@
 package com.anglikana.backoffice.service;
 
+import com.anglikana.backoffice.entity.Clerge;
 import com.anglikana.backoffice.entity.Eglise;
+import com.anglikana.backoffice.entity.Paroisse;
 import com.anglikana.backoffice.repository.EgliseRepository;
 
 import org.springframework.stereotype.Service;
@@ -56,5 +58,11 @@ public class EgliseImportHandler extends NomParParentImportHandler<Eglise> {
     @Override
     protected Integer idParentDe(Eglise eglise) {
         return eglise.getParoisse().getId();
+    }
+
+    @Override
+    protected void lier(LigneValidee<Eglise> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setParoisse(liaison.entite(ligne, "paroisse_id", Paroisse.class));
+        ligne.getEntite().setResponsable(liaison.entite(ligne, "responsable_id", Clerge.class));
     }
 }

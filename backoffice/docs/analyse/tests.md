@@ -35,6 +35,8 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 | `security/WithUtilisateurConnecte` (+ `…Factory`) | annotation de test | — | Place un `UtilisateurConnecte` (`clergeId`, `niveau`) dans le contexte, à la place de `@WithMockUser` |
 | `sprint3/Sprint3ControllerTest` | `@WebMvcTest` + `HierarchieService` réel | 17 | Doyen dans et hors de son district, changement de diocèse d'une région, parent absent (`403`) ou introuvable (`404`), opérations de niveau 1, `/register` public (`201` sans jeton, `409` nom pris), refus `409`, suppression logique, `/api/moi`, lectures publiques |
 | `sprint4/ImportControlePostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 3 | Référence vers une ligne active en base (ligne supprimée introuvable), doublon (nom, parent) avec la base via un parent chargé à la demande, rôles réutilisés et aucune écriture |
+| `sprint4/ImportEcriturePostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 4 | Lot complet des 11 tables écrit avec des id générés et ses relations (chaîne diocèse → église, responsables, rôle réutilisé ou créé, géométries, photos sur ressource et église, horaire), erreur dans le dernier fichier sans aucune écriture, réimport refusé pour doublons, simulation |
+| `sprint4/ImportEcritureAnnuleePostgisIntegrationTest` | `@DataJpaTest` **hors transaction de test** (`NOT_SUPPORTED`) | 1 | Panne simulée à l'écriture des photos, après les 10 autres tables : tout est annulé. Nettoyage `@AfterEach` des lignes « Testannule » si l'annulation échouait |
 | `sprint4/ImportHistoriquePostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 5 | Tables de `003-technique.sql` : historique avec fichiers et erreurs regroupées, un seul import actif, import terminé puis nouveau, erreur identique refusée même sans colonne, suppression en cascade |
 | `sprint3/Sprint3PostgisIntegrationTest` | `@DataJpaTest` sur base réelle | 8 | `chaineResponsables`, `racines`, suppression logique (`etat = -1`) ignorée par JPA, statistiques, géographie et périmètre ; seules les filles directes comptent ; clergé responsable puis supprimé |
 
@@ -64,6 +66,7 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
 - Le 2026-12-15, 145 tests passent sur une base neuve construite par `database/`, lancés dans le
   conteneur `maven:3.9-eclipse-temurin-21` (réseau hôte, `SPRING_DATASOURCE_URL` surchargée) : aucun
   JDK 21 avec `javac` n'est installé sur le poste de développement.
+- Le 2026-12-15 (phase 4 de l'import), 207 tests passent, sans laisser de ligne de test en base.
 - Le 2026-12-15 (phase 3 de l'import), 202 tests passent. Le montage Docker Desktop du disque externe
   est instable : `target/` impossible à supprimer ou à créer, puis fichier source vu tronqué par le
   conteneur. Les sources ne sont donc plus montées : elles sont envoyées par un flux `tar`, depuis la
@@ -88,6 +91,8 @@ tests (noms de méthodes en phrases françaises, `preparer()`, etc.) est décrit
   sécurité sont dans un paquet de domaine (`security/`).
 
 ## Dernière mise à jour
+
+2026-12-15 — Import généralisé, phase 4 : `ImportEcriturePostgisIntegrationTest`, `ImportEcritureAnnuleePostgisIntegrationTest` ; 207 tests.
 
 2026-12-15 — Import généralisé, phase 3 : `ImportExecuteurTest`, `ImportDonneesReellesTest`, `ImportControlePostgisIntegrationTest` ; 202 tests ; sources envoyées au conteneur par `tar`.
 

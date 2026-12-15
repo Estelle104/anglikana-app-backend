@@ -54,4 +54,9 @@ public class TypeRessourceImportHandler extends ImportTableHandler<TypeRessource
                 .findFirst()
                 .orElse(null);
     }
+
+    @Override
+    protected void lier(LigneValidee<TypeRessource> ligne, LiaisonImport liaison) {
+        // Aucune relation.
+    }
 }

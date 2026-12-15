@@ -1,5 +1,6 @@
 package com.anglikana.backoffice.service;
 
+import com.anglikana.backoffice.entity.Eglise;
 import com.anglikana.backoffice.entity.HoraireCulte;
 import com.anglikana.backoffice.repository.HoraireCulteRepository;
 
@@ -73,5 +74,10 @@ public class HoraireCulteImportHandler extends ImportTableHandler<HoraireCulte> 
     private static CleDoublon cle(String eglise, HoraireCulte horaire) {
         return new CleDoublon(COLONNES_CLE, eglise + "|" + ValeursImport.cleComparaison(horaire.getJour())
                 + "|" + horaire.getDebut());
+    }
+
+    @Override
+    protected void lier(LigneValidee<HoraireCulte> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setEglise(liaison.entite(ligne, "eglise_id", Eglise.class));
     }
 }

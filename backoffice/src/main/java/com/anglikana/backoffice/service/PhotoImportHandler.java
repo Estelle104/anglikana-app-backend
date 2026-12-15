@@ -85,4 +85,9 @@ public class PhotoImportHandler extends ImportTableHandler<Photo> {
     private static CleDoublon cle(String type, String entite, String url) {
         return new CleDoublon(COLONNES_CLE, type + "|" + entite + "|" + url);
     }
+
+    @Override
+    protected void lier(LigneValidee<Photo> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setEntiteId(liaison.id(ligne, "entite_id"));
+    }
 }

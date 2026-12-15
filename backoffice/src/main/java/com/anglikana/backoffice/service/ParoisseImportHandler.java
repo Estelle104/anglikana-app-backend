@@ -1,5 +1,7 @@
 package com.anglikana.backoffice.service;
 
+import com.anglikana.backoffice.entity.Clerge;
+import com.anglikana.backoffice.entity.District;
 import com.anglikana.backoffice.entity.Paroisse;
 import com.anglikana.backoffice.repository.ParoisseRepository;
 
@@ -52,5 +54,11 @@ public class ParoisseImportHandler extends NomParParentImportHandler<Paroisse> {
     @Override
     protected Integer idParentDe(Paroisse entite) {
         return entite.getDistrict().getId();
+    }
+
+    @Override
+    protected void lier(LigneValidee<Paroisse> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setDistrict(liaison.entite(ligne, "district_id", District.class));
+        ligne.getEntite().setResponsable(liaison.entite(ligne, "responsable_id", Clerge.class));
     }
 }

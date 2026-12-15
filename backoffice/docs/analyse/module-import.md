@@ -24,7 +24,7 @@ La mise en place se fait en 5 phases, validées une à une :
 | 1 | Inversion des niveaux : 1 = Évêque ([securite-authentification.md](securite-authentification.md)) | livrée le 2026-12-15 |
 | 2 | Tables techniques, lecture des fichiers, mapping fichier → table | livrée le 2026-12-15 |
 | 3 | Contrôle des valeurs et des références, sans écriture | livrée le 2026-12-15 |
-| 4 | Écriture en tout ou rien | à faire |
+| 4 | Écriture en tout ou rien | livrée le 2026-12-15 |
 | 5 | Job asynchrone, endpoint unique, retrait de l'import du clergé | à faire |
 
 ## Structure / composants
@@ -143,6 +143,26 @@ méthode `lire…` renvoie `null` si le format est invalide.
   **`repository/ReferencesImportRepository.idsActifs(table)`** (SQL natif, liste blanche indexée par
   `TableImport`, filtre `etat = 1` sur les tables à suppression logique).
 
+**Écriture (phase 4)** :
+
+- **`ImportExecuteur.importer(fichiers, simulation)`** : lecture et valeurs hors transaction, puis une
+  seule transaction (`TransactionTemplate`). Elle prend le verrou `VerrouImportRepository.CLE_IMPORT_DONNEES`,
+  résout les références et les doublons, et, s'il n'y a aucune erreur, écrit les tables dans l'ordre
+  puis fait un `flush`. Elle renvoie un `ResultatImport(controle, ecrit, lignesCreees par table)` ;
+  `totalLignesCreees()` en fait la somme.
+  - En simulation, l'import fait les mêmes contrôles dans une transaction en lecture seule
+    (`controler`) et n'écrit rien.
+  - Une exception pendant l'écriture annule tout.
+- **`ImportTableHandler.ecrire(lignes, liaison)`** : pour chaque ligne qui ne réutilise pas une ligne en
+  base, `lier` pose les relations, puis l'entité est enregistrée (`persist`, id `IDENTITY` attribué
+  tout de suite). Elle renvoie le nombre de lignes créées.
+- **`service/LiaisonImport`** :
+  - `entite(ligne, colonne, type)` renvoie le parent : l'entité du lot déjà enregistrée, ou une
+    référence JPA (`getReference`) pour une ligne en base ;
+  - `id(ligne, colonne)` renvoie l'id en base de la ligne visée (`entite_id` des photos) ;
+  - une cible non vérifiable lève une `IllegalStateException`, ce qui n'arrive pas pour un lot sans
+    erreur.
+
 **Règles par table** (en plus de l'id et des références) :
 
 | Table | Colonnes contrôlées | Clé de doublon |
@@ -190,20 +210,31 @@ méthode `lire…` renvoie `null` si le format est invalide.
 - **Référence vers un fichier illisible non vérifiée** : l'import échoue déjà sur ce fichier, et des
   centaines d'erreurs « introuvable » masqueraient la vraie cause.
 - **Doublon contre la base seulement si le parent est en base** : une clé « sous un parent du lot »
-  (`L…`) ne peut pas exister en base.
+  (`L…`) ne peut pas exister en base. Le réimport reste bloqué : en remontant la chaîne, le premier parent est
+  une table sans parent (diocèse) ou un parent en base, tous deux comparés à la base (vérifié par
+  `ImportEcriturePostgisIntegrationTest`).
 - **`debut` obligatoire et `fin` facultative pour un horaire**, alors que la base accepte les deux
   vides : un horaire sans début n'a pas de sens. **Nom de rôle unique dans le fichier**, en plus du
   niveau.
 - **Contrôle sans écriture d'abord** : toutes les erreurs de tous les fichiers sont connues avant toute
   écriture, ce qui rend le tout ou rien (phase 4) simple.
+- **Verrou pris avant la résolution** (phase 4) plutôt qu'une seconde vérification des doublons après
+  le contrôle : les doublons ne sont contrôlés qu'une fois, sous verrou, et aucun import concurrent ne
+  peut écrire entre ce contrôle et l'écriture. Les valeurs, qui n'utilisent pas la base, sont
+  contrôlées avant, sans verrou.
+- **Clé de verrou commune** avec l'import du clergé seul (`CLE_IMPORT_DONNEES` = `CLE_IMPORT_CLERGE`,
+  4001) : les deux écrivent dans `clerge` et sont ainsi sérialisés.
 - **Statuts en français, alignés sur R-ASY-02** : `EN_ATTENTE` / `EN_COURS` / `REUSSI` / `ECHOUE`
   correspondent à `pending` / `running` / `succeeded` / `failed`.
 
 ## État actuel connu
 
-- Phases 2 et 3 livrées le 2026-12-15 : tables, entités, mapping, lecture d'un lot, collecte des
-  erreurs, contrôle complet des valeurs et des références (`ImportExecuteur.controler`). **Rien n'est
-  encore écrit, et aucun endpoint** n'utilise l'import généralisé.
+- Phases 2 à 4 livrées le 2026-12-15 : tables, entités, mapping, lecture d'un lot, collecte des
+  erreurs, contrôle complet (`ImportExecuteur.controler`) et écriture en tout ou rien
+  (`ImportExecuteur.importer`). **Aucun endpoint** n'utilise encore l'import généralisé, et
+  l'historique (`import_job`…) n'est pas encore alimenté.
+- Écriture vérifiée sur base réelle : `ImportEcriturePostgisIntegrationTest` (4 tests) et
+  `ImportEcritureAnnuleePostgisIntegrationTest` (1 test) ([tests.md](tests.md)).
 - Couverture : `TableImportTest` (8 tests, dont les 11 en-têtes réels de `data/`), `LecteurCsvTest` (11),
   `CollecteurErreursImportTest` (6), `ValeursImportTest` (7), `GeometrieMapperTest` (WKT) et
   `ImportHistoriquePostgisIntegrationTest` (5, sur base réelle) ([tests.md](tests.md)).
@@ -233,6 +264,8 @@ méthode `lire…` renvoie `null` si le format est invalide.
   l'ignore. Les deux règles coexistent jusqu'à la phase 5.
 
 ## Dernière mise à jour
+
+2026-12-15 — Phase 4 : écriture en tout ou rien (`ImportExecuteur.importer`, `ImportTableHandler.ecrire` et `lier`, `LiaisonImport`), verrou avant la résolution, clé de verrou commune avec l'import du clergé.
 
 2026-12-15 — Phase 3 : contrôle des valeurs et des références sans écriture (traitements par table, `ContexteImport`, `ImportExecuteur.controler`, `ReferencesImportRepository`) ; règles par table ; rapport sur les fichiers de `data/`.
 

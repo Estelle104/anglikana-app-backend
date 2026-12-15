@@ -138,3 +138,12 @@ Contrôle complet d'un lot sans écriture : traitement par table (`ImportTableHa
 `ReferencesImportRepository`, `ImportExecuteur.controler`. Règles par table, réutilisation des rôles et
 des types de ressource, doublons dans le fichier et en base. Rapport sur les fichiers de `data/`
 (22 erreurs). `module-clerge.md` renvoie vers `module-import.md` pour l'import par fichier. 202 tests.
+
+## 2026-12-15 — Import généralisé, phase 4 : écriture en tout ou rien
+Fichiers impactés : `module-import.md`, `structure-backoffice.md`, `tests.md`.
+
+Écriture d'un lot sans erreur dans une seule transaction (`ImportExecuteur.importer`) : verrou
+`CLE_IMPORT_DONNEES` (commun avec l'import du clergé) pris avant la résolution et les doublons, puis
+écriture des tables dans l'ordre (`ImportTableHandler.ecrire` et `lier`, `LiaisonImport`), annulation
+complète sur exception, simulation en lecture seule. Le réimport d'un lot reste bloqué par les
+doublons de ses tables de tête. 207 tests.

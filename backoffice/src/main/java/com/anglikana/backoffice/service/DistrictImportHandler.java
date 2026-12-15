@@ -1,6 +1,8 @@
 package com.anglikana.backoffice.service;
 
+import com.anglikana.backoffice.entity.Clerge;
 import com.anglikana.backoffice.entity.District;
+import com.anglikana.backoffice.entity.Region;
 import com.anglikana.backoffice.repository.DistrictRepository;
 
 import org.springframework.stereotype.Service;
@@ -52,5 +54,11 @@ public class DistrictImportHandler extends NomParParentImportHandler<District> {
     @Override
     protected Integer idParentDe(District entite) {
         return entite.getRegion().getId();
+    }
+
+    @Override
+    protected void lier(LigneValidee<District> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setRegion(liaison.entite(ligne, "region_id", Region.class));
+        ligne.getEntite().setResponsable(liaison.entite(ligne, "responsable_id", Clerge.class));
     }
 }

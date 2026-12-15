@@ -128,4 +128,9 @@ public class ClergeImportHandler extends ImportTableHandler<Clerge> {
         }
         return cles;
     }
+
+    @Override
+    protected void lier(LigneValidee<Clerge> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setRole(liaison.entite(ligne, "role_id", Role.class));
+    }
 }

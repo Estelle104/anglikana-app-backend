@@ -13,7 +13,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Traitement d'une table de l'import généralisé, en deux phases sans écriture :
+ * Traitement d'une table de l'import généralisé : deux phases de contrôle sans écriture, puis
+ * l'écriture ({@link #ecrire}) si le lot entier est sans erreur :
  * <ol>
  *   <li>{@link #valider} (« valeurs », sans base) : chaque ligne est contrôlée colonne par colonne,
  *       ainsi que l'id et le format des références ; l'entité à créer est construite ;</li>
@@ -51,6 +52,12 @@ public abstract class ImportTableHandler<E> {
 
     /** Clés métier des lignes actives déjà en base. */
     protected abstract Set<CleDoublon> clesEnBase();
+
+    /**
+     * Pose sur l'entité de la ligne ses relations, à partir des cibles résolues (parents, responsable,
+     * rôle…), juste avant son enregistrement.
+     */
+    protected abstract void lier(LigneValidee<E> ligne, LiaisonImport liaison);
 
     /**
      * Complète une ligne après son contrôle de valeurs : références dont la table dépend d'une autre
@@ -165,6 +172,28 @@ public abstract class ImportTableHandler<E> {
                 memeCle.forEach(ligne -> signaler(erreurs, ligne, cle.colonnes(), DOUBLON_BASE));
             }
         });
+    }
+
+    // ------------------------------------------------------------------ Écriture
+
+    /**
+     * Enregistre les entités des lignes, sauf celles qui réutilisent une ligne de la base
+     * (référentiels). À appeler dans l'ordre des tables, dans la transaction de l'import, pour un lot
+     * sans aucune erreur.
+     *
+     * @return nombre de lignes créées
+     */
+    public final int ecrire(List<LigneValidee<E>> lignes, LiaisonImport liaison) {
+        int creees = 0;
+        for (LigneValidee<E> ligne : lignes) {
+            if (ligne.getIdBaseReutilise() != null) {
+                continue;
+            }
+            lier(ligne, liaison);
+            liaison.enregistrer(ligne.getEntite());
+            creees++;
+        }
+        return creees;
     }
 
     /** Consigne une erreur sur une ligne déjà contrôlée. */

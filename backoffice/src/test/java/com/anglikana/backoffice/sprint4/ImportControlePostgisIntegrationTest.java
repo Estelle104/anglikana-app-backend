@@ -2,6 +2,7 @@ package com.anglikana.backoffice.sprint4;
 
 import com.anglikana.backoffice.entity.ImportErreur;
 import com.anglikana.backoffice.repository.ReferencesImportRepository;
+import com.anglikana.backoffice.repository.VerrouImportRepository;
 import com.anglikana.backoffice.service.ClergeImportHandler;
 import com.anglikana.backoffice.service.DioceseImportHandler;
 import com.anglikana.backoffice.service.DistrictImportHandler;
@@ -42,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=none")
-@Import({ImportExecuteur.class, ReferencesImportRepository.class, RoleImportHandler.class,
+@Import({ImportExecuteur.class, ReferencesImportRepository.class, VerrouImportRepository.class, RoleImportHandler.class,
         TypeRessourceImportHandler.class, ClergeImportHandler.class, DioceseImportHandler.class,
         RegionImportHandler.class, DistrictImportHandler.class, ParoisseImportHandler.class,
         EgliseImportHandler.class, RessourceImportHandler.class, HoraireCulteImportHandler.class,

@@ -85,4 +85,9 @@ public class RoleImportHandler extends ImportTableHandler<Role> {
         }
         return null;
     }
+
+    @Override
+    protected void lier(LigneValidee<Role> ligne, LiaisonImport liaison) {
+        // Aucune relation.
+    }
 }

@@ -72,7 +72,7 @@ contrôle de l'import généralisé : `ImportExecuteur`, `ContexteImport`, `Cont
 `ImportTableHandler` et `NomParParentImportHandler` (abstraites), et un traitement `@Service` par table
 (`RoleImportHandler`, `TypeRessourceImportHandler`, `ClergeImportHandler`, `DioceseImportHandler`,
 `RegionImportHandler`, `DistrictImportHandler`, `ParoisseImportHandler`, `EgliseImportHandler`,
-`RessourceImportHandler`, `HoraireCulteImportHandler`, `PhotoImportHandler`).
+`RessourceImportHandler`, `HoraireCulteImportHandler`, `PhotoImportHandler`) ; écriture : `LiaisonImport`.
 
 **`repository/`**
 
@@ -135,6 +135,8 @@ ni package `exception`, ni configuration Jackson. Le seul `@RestControllerAdvice
 - `TestController` est un contrôleur de démonstration du sprint 1.
 
 ## Dernière mise à jour
+
+2026-12-15 — Import généralisé, phase 4 : `LiaisonImport`.
 
 2026-12-15 — Import généralisé, phase 3 : `ImportExecuteur`, `ContexteImport`, `ControleLigne`, `LigneValidee`, traitements par table, `ReferencesImportRepository`.
 

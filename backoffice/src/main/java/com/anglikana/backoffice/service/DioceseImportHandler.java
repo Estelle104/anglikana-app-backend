@@ -1,5 +1,6 @@
 package com.anglikana.backoffice.service;
 
+import com.anglikana.backoffice.entity.Clerge;
 import com.anglikana.backoffice.entity.Diocese;
 import com.anglikana.backoffice.repository.DioceseRepository;
 
@@ -54,5 +55,10 @@ public class DioceseImportHandler extends NomParParentImportHandler<Diocese> {
     @Override
     protected Integer idParentDe(Diocese diocese) {
         return null;
+    }
+
+    @Override
+    protected void lier(LigneValidee<Diocese> ligne, LiaisonImport liaison) {
+        ligne.getEntite().setResponsable(liaison.entite(ligne, "responsable_id", Clerge.class));
     }
 }

@@ -18,12 +18,18 @@ import com.anglikana.backoffice.repository.RegionRepository;
 import com.anglikana.backoffice.repository.RessourceRepository;
 import com.anglikana.backoffice.repository.RoleRepository;
 import com.anglikana.backoffice.repository.TypeRessourceRepository;
+import com.anglikana.backoffice.repository.VerrouImportRepository;
 import com.anglikana.backoffice.service.ImportExecuteur.ResultatControle;
 import com.anglikana.backoffice.service.LecteurCsv.FichierSource;
 import com.anglikana.backoffice.service.LigneValidee.Cible;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalTime;
@@ -94,7 +100,25 @@ class ImportExecuteurTest {
                 new ParoisseImportHandler(mock(ParoisseRepository.class)),
                 new EgliseImportHandler(mock(EgliseRepository.class)),
                 new RessourceImportHandler(mock(RessourceRepository.class)),
-                new HoraireCulteImportHandler(mock(HoraireCulteRepository.class))), references);
+                new HoraireCulteImportHandler(mock(HoraireCulteRepository.class))), references,
+                mock(VerrouImportRepository.class), mock(EntityManager.class), new TransactionsSansEffet());
+    }
+
+    /** Gestionnaire de transactions sans base : le contrôle n'écrit rien. */
+    static final class TransactionsSansEffet implements PlatformTransactionManager {
+
+        @Override
+        public TransactionStatus getTransaction(TransactionDefinition definition) {
+            return new SimpleTransactionStatus();
+        }
+
+        @Override
+        public void commit(TransactionStatus status) {
+        }
+
+        @Override
+        public void rollback(TransactionStatus status) {
+        }
     }
 
     private static FichierSource csv(String nom, String enTete, String... lignes) {
