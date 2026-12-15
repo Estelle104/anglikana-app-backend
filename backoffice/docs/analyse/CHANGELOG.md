@@ -204,3 +204,12 @@ Docker Desktop ne partage pas le disque externe du projet : les montages `./data
 seul `~/.m2` reste monté. Plus de rechargement à chaud : `docker compose up -d --build` après une
 modification, et `down -v` avant pour un script SQL. Vérifié par `down -v` puis `up --build` (19 tables)
 et un import de `data/` sans erreur (438 lignes créées).
+
+## 2026-12-16 — Sauvegarde de la base Docker (dataExport/)
+Fichiers impactés : `generalite.md`.
+
+Première sauvegarde complète de la base Docker (`dataExport/anglican_db_mg_backup_2026-12-16_0017.sql`,
+schéma et données, après l'import de `data/`), vérifiée par restauration. Commandes de création et de
+restauration documentées (`--clean --if-exists` à cause des schémas `tiger` et `topology` de l'image
+PostGIS, `psql` récent pour `\restrict`). Contenu sensible signalé : `dataExport/` n'est pas exclu
+par `.gitignore`.

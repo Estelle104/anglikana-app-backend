@@ -65,6 +65,22 @@ rechargement à chaud depuis le 2026-12-16). Après une modification du code : `
 --build`. Détail des
 images, ports, volumes et commandes : [stack-technique.md §9](stack-technique.md).
 
+**Sauvegardes de la base Docker** (`dataExport/`, à la racine) : fichiers `pg_dump` complets (schéma et
+données, SQL en texte), nommés `<base>_backup_<date>_<heure>.sql`. Première sauvegarde le 2026-12-16,
+juste après l'import des fichiers de `data/`.
+
+- **Création** : `docker exec eem-database pg_dump -U <utilisateur> -d <base> --clean --if-exists
+  --no-owner --no-privileges --encoding=UTF8 > dataExport/<fichier>.sql`. L'option `--clean
+  --if-exists` est nécessaire, car l'image PostGIS crée déjà les schémas `tiger` et `topology` dans toute
+  base neuve.
+- **Restauration** (remplace tout le contenu de la base) : `docker exec -i eem-database psql -U
+  <utilisateur> -d <base> < dataExport/<fichier>.sql`. Il faut un `psql` récent, comme celui du
+  conteneur, à cause de l'instruction `\restrict` ajoutée par `pg_dump` 16.10 et suivants.
+- **Vérifiée** le 2026-12-16 : restaurée dans une base PostGIS neuve et dans une base vide, avec les
+  mêmes nombres de lignes par table.
+- **Contenu sensible** : données personnelles du clergé et empreintes de mots de passe. `dataExport/`
+  n'est pas exclu par `.gitignore`.
+
 **Scripts SQL de `database/`** : ils sont copiés par `database/Dockerfile` dans
 `/docker-entrypoint-initdb.d`, donc exécutés par ordre alphabétique, **uniquement à la création du
 volume** `eem-postgres-data`. Après une modification d'un script : `docker compose down -v` puis
@@ -172,6 +188,8 @@ refusé avec une ressource sans église.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-16 — Sauvegardes de la base Docker dans `dataExport/` (création, restauration, contenu sensible).
 
 2026-12-16 — Docker : scripts SQL (`database/Dockerfile`) et sources du backend copiés dans les images au lieu d'être montés (Docker Desktop ne partage pas le disque externe) ; plus de rechargement à chaud.
 
