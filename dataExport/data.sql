@@ -1,3 +1,355 @@
+-- =========================================================
+-- INITIALISATION : extensions PostgreSQL
+-- Exécuté en premier par docker-entrypoint-initdb.d (ordre alphabétique).
+-- =========================================================
+
+-- Types géométriques (GEOMETRY(Polygon/Point, 4326)) des tables diocese, region,
+-- district, paroisse et eglise
+CREATE EXTENSION IF NOT EXISTS postgis;
+
+-- Recherche insensible aux accents (« Diocese » trouve « Diocèse »)
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+-- =========================================================
+-- TABLE : ROLE
+-- =========================================================
+-- niveau : 1 = Évêque (diocèse, administrateur), 2 = Archidiacre, 3 = Doyen, 4 = Presbytère,
+-- 5 = Katekista (église), 6 = Diacre. Plus le niveau est grand, plus l'accès est restreint.
+-- Il porte les droits applicatifs.
+CREATE TABLE role (
+    id          SERIAL PRIMARY KEY,
+    nom         VARCHAR(100) NOT NULL,
+    niveau      INT NOT NULL,
+    description TEXT,
+    CONSTRAINT uk_role_niveau UNIQUE (niveau),
+    CONSTRAINT ck_role_niveau CHECK (niveau >= 1)
+);
+
+-- =========================================================
+-- TABLE : CLERGE
+-- =========================================================
+CREATE TABLE clerge (
+    id             SERIAL PRIMARY KEY,
+    nom            VARCHAR(100) NOT NULL,
+    prenom         VARCHAR(100),
+    date_naissance DATE,
+    hierarchie     VARCHAR(100),
+    telephone      VARCHAR(30),
+    email          VARCHAR(150),
+    role_id        INT,
+    etat           SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_clerge_role
+        FOREIGN KEY (role_id) REFERENCES role(id),
+    CONSTRAINT ck_clerge_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : DIOCESE
+-- =========================================================
+CREATE TABLE diocese (
+    id              SERIAL PRIMARY KEY,
+    nom             VARCHAR(150) NOT NULL,
+    carte_qgis      GEOMETRY(Polygon, 4326),  -- limite de la zone, importée depuis QGIS
+    presentation    TEXT,
+    coordonnees     VARCHAR(100),
+    responsable_id  INT,
+    etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_diocese_responsable
+        FOREIGN KEY (responsable_id) REFERENCES clerge(id),
+    CONSTRAINT ck_diocese_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : REGION
+-- =========================================================
+CREATE TABLE region (
+    id              SERIAL PRIMARY KEY,
+    nom             VARCHAR(150) NOT NULL,
+    carte_qgis      GEOMETRY(Polygon, 4326),  -- limite de la zone, importée depuis QGIS
+    diocese_id      INT NOT NULL,
+    responsable_id  INT,
+    etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_region_diocese
+        FOREIGN KEY (diocese_id) REFERENCES diocese(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_region_responsable
+        FOREIGN KEY (responsable_id) REFERENCES clerge(id),
+    CONSTRAINT ck_region_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : DISTRICT
+-- =========================================================
+CREATE TABLE district (
+    id              SERIAL PRIMARY KEY,
+    nom             VARCHAR(150) NOT NULL,
+    carte_qgis      GEOMETRY(Polygon, 4326),  -- limite de la zone, importée depuis QGIS
+    region_id       INT NOT NULL,
+    responsable_id  INT,
+    etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_district_region
+        FOREIGN KEY (region_id) REFERENCES region(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_district_responsable
+        FOREIGN KEY (responsable_id) REFERENCES clerge(id),
+    CONSTRAINT ck_district_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : PAROISSE
+-- =========================================================
+CREATE TABLE paroisse (
+    id              SERIAL PRIMARY KEY,
+    nom             VARCHAR(150) NOT NULL,
+    carte_qgis      GEOMETRY(Polygon, 4326),  -- limite de la zone, importée depuis QGIS
+    district_id     INT NOT NULL,
+    responsable_id  INT,
+    etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_paroisse_district
+        FOREIGN KEY (district_id) REFERENCES district(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_paroisse_responsable
+        FOREIGN KEY (responsable_id) REFERENCES clerge(id),
+    CONSTRAINT ck_paroisse_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : EGLISE
+-- =========================================================
+CREATE TABLE eglise (
+    id              SERIAL PRIMARY KEY,
+    nom             VARCHAR(150) NOT NULL,
+    adresse         VARCHAR(255),
+    localisation    GEOMETRY(Point, 4326),
+    historique      TEXT,
+    lien_facebook   VARCHAR(255),
+    paroisse_id     INT NOT NULL,
+    responsable_id  INT,
+    etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_eglise_paroisse
+        FOREIGN KEY (paroisse_id) REFERENCES paroisse(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_eglise_responsable
+        FOREIGN KEY (responsable_id) REFERENCES clerge(id),
+    CONSTRAINT ck_eglise_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : HORAIRE_CULTE
+-- =========================================================
+CREATE TABLE horaire_culte (
+    id          SERIAL PRIMARY KEY,
+    jour        VARCHAR(20),
+    libelle     VARCHAR(150),
+    debut       TIME,
+    fin         TIME,
+    eglise_id   INT NOT NULL,
+    CONSTRAINT fk_horaire_eglise
+        FOREIGN KEY (eglise_id) REFERENCES eglise(id)
+        ON DELETE CASCADE
+);
+
+-- =========================================================
+-- TABLE : TYPE_RESSOURCE
+-- =========================================================
+CREATE TABLE type_ressource (
+    id   SERIAL PRIMARY KEY,
+    nom  VARCHAR(100) NOT NULL
+);
+
+-- =========================================================
+-- TABLE : RESSOURCE
+-- =========================================================
+CREATE TABLE ressource (
+    id              SERIAL PRIMARY KEY,
+    nom             VARCHAR(150) NOT NULL,
+    adresse         VARCHAR(255),
+    localisation    GEOMETRY(Point, 4326),
+    type_id         INT,           -- facultatif (V6) : type pas encore défini
+    eglise_id       INT,           -- facultatif (V6) : ressource rattachée à aucune église
+    responsable_id  INT,
+    etat            SMALLINT NOT NULL DEFAULT 1,  -- 1 = actif, -1 = supprimé (suppression logique)
+    CONSTRAINT fk_ressource_type
+        FOREIGN KEY (type_id) REFERENCES type_ressource(id),
+    CONSTRAINT fk_ressource_eglise
+        FOREIGN KEY (eglise_id) REFERENCES eglise(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_ressource_responsable
+        FOREIGN KEY (responsable_id) REFERENCES clerge(id),
+    CONSTRAINT ck_ressource_etat CHECK (etat IN (1, -1))
+);
+
+-- =========================================================
+-- TABLE : UTILISATEUR
+-- =========================================================
+CREATE TABLE utilisateur (
+    id              SERIAL PRIMARY KEY,
+    nom_utilisateur VARCHAR(100) NOT NULL UNIQUE,
+    mot_de_passe    VARCHAR(255) NOT NULL,
+    actif           BOOLEAN DEFAULT TRUE,
+    clerge_id       INT,
+    CONSTRAINT fk_utilisateur_clerge
+        FOREIGN KEY (clerge_id) REFERENCES clerge(id)
+);
+
+-- =========================================================
+-- TABLE : CONTRIBUTION
+-- =========================================================
+CREATE TABLE contribution (
+    id                  SERIAL PRIMARY KEY,
+    type_entite         VARCHAR(50) NOT NULL,
+    entite_id           INT NOT NULL,
+    action              VARCHAR(50),
+    date_contribution   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    statut              VARCHAR(50),
+    commentaire         TEXT,
+    date_validation     TIMESTAMP,
+    utilisateur_id      INT NOT NULL,
+    validateur_id       INT,
+    CONSTRAINT fk_contribution_utilisateur
+        FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id),
+    CONSTRAINT fk_contribution_validateur
+        FOREIGN KEY (validateur_id) REFERENCES utilisateur(id)
+);
+
+-- =========================================================
+-- TABLE : PHOTO
+-- (polymorphe : type_entite + entite_id -> eglise, ressource ou clerge)
+-- =========================================================
+CREATE TABLE photo (
+    id           SERIAL PRIMARY KEY,
+    url          VARCHAR(255) NOT NULL,
+    description  VARCHAR(255),
+    date_ajout   DATE DEFAULT CURRENT_DATE,
+    type_entite  VARCHAR(50) NOT NULL,   -- 'eglise', 'ressource', 'clerge'
+    entite_id    INT NOT NULL
+);
+
+-- =========================================================
+-- TABLES TECHNIQUES : historique des imports
+--
+-- Exécuté après 002-table.sql par docker-entrypoint-initdb.d (ordre alphabétique). Écrit en
+-- CREATE ... IF NOT EXISTS : le script peut aussi être lancé tel quel sur une base existante,
+-- autant de fois que nécessaire.
+--
+-- Chaque action d'import (simulation comprise) est historisée dans import_job, avec les fichiers
+-- reçus (import_fichier) et les erreurs constatées (import_erreur). Une erreur identique (même
+-- fichier, même colonne, même description) n'occupe qu'une ligne : les lignes du fichier concernées
+-- sont regroupées en plages (« 2-15,17 »). La valeur fautive n'est jamais enregistrée.
+-- =========================================================
+
+-- =========================================================
+-- TABLE : IMPORT_JOB
+-- statut : EN_ATTENTE -> EN_COURS -> REUSSI ou ECHOUE (pending, running, succeeded, failed).
+-- =========================================================
+CREATE TABLE IF NOT EXISTS import_job (
+    id              SERIAL PRIMARY KEY,
+    statut          VARCHAR(20) NOT NULL DEFAULT 'EN_ATTENTE',
+    simulation      BOOLEAN NOT NULL DEFAULT FALSE,   -- vrai : contrôles seuls, rien n'est écrit
+    utilisateur_id  INT NOT NULL,                     -- auteur de l'import
+    date_creation   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    date_debut      TIMESTAMP,
+    date_fin        TIMESTAMP,
+    lignes_lues     INT NOT NULL DEFAULT 0,
+    lignes_creees   INT NOT NULL DEFAULT 0,
+    nombre_erreurs  INT NOT NULL DEFAULT 0,           -- une par ligne et par règle non respectée
+    message         TEXT,                             -- erreur technique, sans valeur des fichiers
+    CONSTRAINT fk_import_job_utilisateur
+        FOREIGN KEY (utilisateur_id) REFERENCES utilisateur(id),
+    CONSTRAINT ck_import_job_statut
+        CHECK (statut IN ('EN_ATTENTE', 'EN_COURS', 'REUSSI', 'ECHOUE'))
+);
+
+-- Un seul import actif à la fois : deux lignes EN_ATTENTE ou EN_COURS sont refusées par la base.
+CREATE UNIQUE INDEX IF NOT EXISTS uk_import_job_actif
+    ON import_job ((TRUE)) WHERE statut IN ('EN_ATTENTE', 'EN_COURS');
+
+-- Historique consulté du plus récent au plus ancien.
+CREATE INDEX IF NOT EXISTS idx_import_job_date_creation ON import_job (date_creation DESC);
+
+-- =========================================================
+-- TABLE : IMPORT_FICHIER
+-- Un fichier reçu par un import, et la table détectée par son en-tête.
+-- =========================================================
+CREATE TABLE IF NOT EXISTS import_fichier (
+    id             SERIAL PRIMARY KEY,
+    job_id         INT NOT NULL,
+    nom_fichier    VARCHAR(255) NOT NULL,
+    table_cible    VARCHAR(50),        -- null si l'en-tête n'est reconnu par aucune table
+    ordre          INT,                -- ordre de traitement de la table (1 = role ... 11 = photo)
+    lignes_lues    INT NOT NULL DEFAULT 0,
+    lignes_creees  INT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_import_fichier_job
+        FOREIGN KEY (job_id) REFERENCES import_job(id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_import_fichier_job ON import_fichier (job_id);
+
+-- =========================================================
+-- TABLE : IMPORT_ERREUR
+-- Une erreur d'import : une ligne par (fichier, colonne, description), quel que soit le nombre de
+-- lignes du fichier concernées.
+-- =========================================================
+CREATE TABLE IF NOT EXISTS import_erreur (
+    id           SERIAL PRIMARY KEY,
+    job_id       INT NOT NULL,
+    nom_fichier  VARCHAR(255) NOT NULL,
+    table_cible  VARCHAR(50),
+    colonne      VARCHAR(100),           -- null : erreur sur toute la ligne ou tout le fichier
+    description  VARCHAR(500) NOT NULL,  -- règle non respectée, jamais la valeur fautive
+    lignes       TEXT,                   -- plages de lignes (en-tête = 1) ; null : tout le fichier
+    occurrences  INT NOT NULL,
+    CONSTRAINT fk_import_erreur_job
+        FOREIGN KEY (job_id) REFERENCES import_job(id)
+        ON DELETE CASCADE,
+    -- NULLS NOT DISTINCT (PostgreSQL 15+) : deux erreurs sans colonne sont aussi des doublons.
+    CONSTRAINT uk_import_erreur
+        UNIQUE NULLS NOT DISTINCT (job_id, nom_fichier, colonne, description)
+);
+
+CREATE INDEX IF NOT EXISTS idx_import_erreur_job ON import_erreur (job_id);
+
+-- =========================================================
+-- INDEX : relations polymorphes, hiérarchie et données spatiales
+-- =========================================================
+
+-- Index utiles pour les relations polymorphes
+CREATE INDEX idx_photo_entite ON photo (type_entite, entite_id);
+CREATE INDEX idx_contribution_entite ON contribution (type_entite, entite_id);
+
+-- =========================================================
+-- SPRINT 2 : recherche, index hiérarchiques et spatiaux
+-- (voir backoffice/migrations/V2__sprint2_geographie_statistiques.sql)
+-- =========================================================
+
+CREATE INDEX idx_region_diocese    ON region    (diocese_id);
+CREATE INDEX idx_district_region   ON district  (region_id);
+CREATE INDEX idx_paroisse_district ON paroisse  (district_id);
+CREATE INDEX idx_eglise_paroisse   ON eglise    (paroisse_id);
+CREATE INDEX idx_ressource_eglise  ON ressource (eglise_id);
+
+CREATE INDEX idx_diocese_carte_qgis  ON diocese  USING GIST (carte_qgis);
+CREATE INDEX idx_region_carte_qgis   ON region   USING GIST (carte_qgis);
+CREATE INDEX idx_district_carte_qgis ON district USING GIST (carte_qgis);
+CREATE INDEX idx_paroisse_carte_qgis ON paroisse USING GIST (carte_qgis);
+CREATE INDEX idx_eglise_localisation ON eglise   USING GIST (localisation);
+
+-- =========================================================
+-- SPRINT 3 : suppression logique (etat = -1)
+-- (voir backoffice/migrations/V3__sprint3_rbac.sql)
+-- Index partiels : seules les lignes actives sont parcourues par l'API.
+-- =========================================================
+
+CREATE INDEX idx_diocese_responsable_actif   ON diocese   (responsable_id) WHERE etat = 1;
+CREATE INDEX idx_region_responsable_actif    ON region    (responsable_id) WHERE etat = 1;
+CREATE INDEX idx_district_responsable_actif  ON district  (responsable_id) WHERE etat = 1;
+CREATE INDEX idx_paroisse_responsable_actif  ON paroisse  (responsable_id) WHERE etat = 1;
+CREATE INDEX idx_eglise_responsable_actif    ON eglise    (responsable_id) WHERE etat = 1;
+CREATE INDEX idx_ressource_responsable_actif ON ressource (responsable_id) WHERE etat = 1;
+
+
+
 INSERT INTO public.role (nom, niveau, description) VALUES
 ('Évêque', 1, 'Responsable d''un diocèse'),
 ('Archidiacre', 2, 'Responsable d''une région'),

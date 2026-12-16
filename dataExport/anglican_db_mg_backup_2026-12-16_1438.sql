@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict AdqMrB9Oifd84JZlZpIL5c7e6rShcg5ilquiRWTSP9y397KCb4wjwdioPRmhBNP
+\restrict l3hbAbboUWLF0w8gg62fvi8Ty2pfV0Qfks6vMmP3Wrwwg4Op8a44r2eEWAHdBex
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -62,7 +62,6 @@ DROP INDEX IF EXISTS public.idx_diocese_carte_qgis;
 DROP INDEX IF EXISTS public.idx_contribution_entite;
 ALTER TABLE IF EXISTS ONLY public.utilisateur DROP CONSTRAINT IF EXISTS utilisateur_pkey;
 ALTER TABLE IF EXISTS ONLY public.utilisateur DROP CONSTRAINT IF EXISTS utilisateur_nom_utilisateur_key;
-ALTER TABLE IF EXISTS ONLY public.utilisateur DROP CONSTRAINT IF EXISTS utilisateur_clerge_id_key;
 ALTER TABLE IF EXISTS ONLY public.role DROP CONSTRAINT IF EXISTS uk_role_niveau;
 ALTER TABLE IF EXISTS ONLY public.import_erreur DROP CONSTRAINT IF EXISTS uk_import_erreur;
 ALTER TABLE IF EXISTS ONLY public.type_ressource DROP CONSTRAINT IF EXISTS type_ressource_pkey;
@@ -1329,8 +1328,8 @@ COPY public.import_fichier (id, job_id, nom_fichier, table_cible, ordre, lignes_
 --
 
 COPY public.import_job (id, statut, simulation, utilisateur_id, date_creation, date_debut, date_fin, lignes_lues, lignes_creees, nombre_erreurs, message) FROM stdin;
-1	REUSSI	t	1	2026-12-15 21:07:56.805244	2026-12-15 21:07:56.836262	2026-12-15 21:07:56.936936	439	0	0	Simulation sans erreur : rien n'a été écrit.
-2	REUSSI	f	1	2026-12-15 21:07:57.312598	2026-12-15 21:07:57.316647	2026-12-15 21:07:58.014792	439	438	0	438 ligne(s) créée(s).
+1	REUSSI	t	1	2026-12-16 11:38:25.612697	2026-12-16 11:38:25.712942	2026-12-16 11:38:25.971747	439	0	0	Simulation sans erreur : rien n'a été écrit.
+2	REUSSI	f	1	2026-12-16 11:38:26.460055	2026-12-16 11:38:26.474566	2026-12-16 11:38:28.591703	439	438	0	438 ligne(s) créée(s).
 \.
 
 
@@ -1814,14 +1813,6 @@ ALTER TABLE ONLY public.role
 
 
 --
--- Name: utilisateur utilisateur_clerge_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.utilisateur
-    ADD CONSTRAINT utilisateur_clerge_id_key UNIQUE (clerge_id);
-
-
---
 -- Name: utilisateur utilisateur_nom_utilisateur_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2155,5 +2146,5 @@ ALTER TABLE ONLY public.utilisateur
 -- PostgreSQL database dump complete
 --
 
-\unrestrict AdqMrB9Oifd84JZlZpIL5c7e6rShcg5ilquiRWTSP9y397KCb4wjwdioPRmhBNP
+\unrestrict l3hbAbboUWLF0w8gg62fvi8Ty2pfV0Qfks6vMmP3Wrwwg4Op8a44r2eEWAHdBex
 
