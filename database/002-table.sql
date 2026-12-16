@@ -175,7 +175,7 @@ CREATE TABLE utilisateur (
     nom_utilisateur VARCHAR(100) NOT NULL UNIQUE,
     mot_de_passe    VARCHAR(255) NOT NULL,
     actif           BOOLEAN DEFAULT TRUE,
-    clerge_id       INT UNIQUE,
+    clerge_id       INT,
     CONSTRAINT fk_utilisateur_clerge
         FOREIGN KEY (clerge_id) REFERENCES clerge(id)
 );
