@@ -213,3 +213,12 @@ schéma et données, après l'import de `data/`), vérifiée par restauration. C
 restauration documentées (`--clean --if-exists` à cause des schémas `tiger` et `topology` de l'image
 PostGIS, `psql` récent pour `\restrict`). Contenu sensible signalé : `dataExport/` n'est pas exclu
 par `.gitignore`.
+
+## 2026-12-16 — dataExport/data.sql (données en INSERT seuls)
+Fichiers impactés : `generalite.md`.
+
+Nouveau fichier `dataExport/data.sql`, tiré de la sauvegarde sans en changer les données : 14 instructions
+`INSERT INTO … VALUES` (une par table, 465 lignes de valeurs), sans la colonne `id`. Il se charge dans une
+base qui a déjà le schéma, aux tables vides et aux séquences neuves, ce qui redonne les mêmes `id` et
+recale les séquences (vérifié). Les risques en dehors de ce cas sont documentés : clés étrangères
+décalées, `photo.entite_id` faux sans erreur.

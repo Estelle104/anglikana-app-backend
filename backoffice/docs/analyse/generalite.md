@@ -78,6 +78,18 @@ juste après l'import des fichiers de `data/`.
   conteneur, à cause de l'instruction `\restrict` ajoutée par `pg_dump` 16.10 et suivants.
 - **Vérifiée** le 2026-12-16 : restaurée dans une base PostGIS neuve et dans une base vide, avec les
   mêmes nombres de lignes par table.
+- **`dataExport/data.sql`** (2026-12-16) : les données de cette sauvegarde, **seulement des `INSERT`**.
+  Le fichier compte une instruction par table (`INSERT INTO public.<table> (<colonnes>) VALUES` suivi
+  d'une ligne de valeurs par enregistrement), soit 14 tables non vides et 465 lignes, **sans la colonne
+  `id`**. Les tables parentes viennent avant leurs enfants.
+  - **Chargement** : dans une base qui a déjà le schéma (créée par les scripts `database/`, par
+    exemple), aux tables **vides** et aux séquences **jamais utilisées**. Les `id` générés sont alors
+    exactement ceux d'origine (1 à n dans l'ordre du fichier), et les séquences se retrouvent recalées.
+  - **Vérifié** le 2026-12-16 : contenu identique à la sauvegarde, `id` compris, et mêmes valeurs de
+    séquences.
+  - **Sinon**, les `id` générés sont décalés : les clés étrangères, écrites en dur, visent de mauvaises
+    lignes ou échouent, et `photo.entite_id`, qu'aucune contrainte ne contrôle, serait faux sans erreur.
+  - Une ligne en erreur fait échouer l'insertion de toute sa table.
 - **Contenu sensible** : données personnelles du clergé et empreintes de mots de passe. `dataExport/`
   n'est pas exclu par `.gitignore`.
 
@@ -188,6 +200,8 @@ refusé avec une ressource sans église.
   désactiver en production (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false`).
 
 ## Dernière mise à jour
+
+2026-12-16 — `dataExport/data.sql` : données de la sauvegarde en `INSERT` seuls (un par table, sans `id`) et conditions de chargement.
 
 2026-12-16 — Sauvegardes de la base Docker dans `dataExport/` (création, restauration, contenu sensible).
 
