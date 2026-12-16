@@ -43,8 +43,12 @@ public class AutorisationService {
         return utilisateur(SecurityContextHolder.getContext().getAuthentication());
     }
 
+    /**
+     * Vrai si le niveau de l'utilisateur est au moins aussi élevé que le niveau requis. L'échelle est
+     * inversée : 1 est le plus haut niveau, un nombre plus grand donne moins d'accès.
+     */
     public boolean aLeNiveau(UtilisateurConnecte utilisateur, int niveauRequis) {
-        return utilisateur.getNiveau() >= niveauRequis;
+        return utilisateur.getNiveau() <= niveauRequis;
     }
 
     /**

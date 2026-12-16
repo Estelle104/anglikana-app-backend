@@ -45,7 +45,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         boolean actif = Boolean.TRUE.equals(utilisateur.getActif()) && (clergeId == null || clerge.isPresent());
         Role role = clerge.map(Clerge::getRole).orElse(null);
-        int niveau = role != null && role.getNiveau() != null ? role.getNiveau() : 0;
+        int niveau = role != null && role.getNiveau() != null ? role.getNiveau() : UtilisateurConnecte.SANS_NIVEAU;
 
         return new UtilisateurConnecte(utilisateur.getNomUtilisateur(), utilisateur.getMotDePasse(), actif,
                 clerge.map(Clerge::getId).orElse(null), niveau, role != null ? role.getNom() : null);

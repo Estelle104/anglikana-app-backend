@@ -65,12 +65,12 @@ public class ClergeController {
     }
 
     @PostMapping
-    @LevelRequired(5)
+    @LevelRequired(1)
     @Operation(summary = "Créer un membre du clergé",
-            description = "Réservé au niveau 5 (Évêque). nom est obligatoire ; un roleId inconnu est ignoré (rôle vide).")
+            description = "Réservé au niveau 1 (Évêque). nom est obligatoire ; un roleId inconnu est ignoré (rôle vide).")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponse(responseCode = "201", description = "Membre du clergé créé")
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     public ResponseEntity<ClergeDTO> create(@RequestBody ClergeDTO dto) {
         Clerge clerge = new Clerge();
         appliquerDTO(clerge, dto);
@@ -80,12 +80,12 @@ public class ClergeController {
     }
 
     @PutMapping("/{id}")
-    @LevelRequired(5)
+    @LevelRequired(1)
     @Operation(summary = "Modifier un membre du clergé",
-            description = "Réservé au niveau 5 (Évêque). Remplace tous les champs ; roleId fixe le niveau des droits du clergé.")
+            description = "Réservé au niveau 1 (Évêque). Remplace tous les champs ; roleId fixe le niveau des droits du clergé.")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponse(responseCode = "200", description = "Membre du clergé modifié")
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     @ApiResponse(responseCode = "404", description = "Membre du clergé introuvable", content = @Content)
     public ResponseEntity<ClergeDTO> update(@Parameter(description = "Identifiant du membre du clergé") @PathVariable Integer id, @RequestBody ClergeDTO dto) {
         Optional<Clerge> clergeOptionnel = clergeRepository.findById(id);
@@ -101,13 +101,13 @@ public class ClergeController {
     }
 
     @DeleteMapping("/{id}")
-    @LevelRequired(5)
+    @LevelRequired(1)
     @Operation(summary = "Supprimer un membre du clergé",
-            description = "Réservé au niveau 5 (Évêque). Suppression logique (etat = -1), refusée tant qu'il est responsable "
+            description = "Réservé au niveau 1 (Évêque). Suppression logique (etat = -1), refusée tant qu'il est responsable "
                     + "d'une entité ou d'une ressource active. Son compte ne peut plus se connecter et perd tous ses droits.")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponse(responseCode = "204", description = "Membre du clergé supprimé", content = @Content)
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     @ApiResponse(responseCode = "404", description = "Membre du clergé introuvable", content = @Content)
     @ApiResponse(responseCode = "409", description = "Encore responsable d'une entité ou d'une ressource active",
             content = @Content(mediaType = "text/plain", schema = @Schema(implementation = String.class)))

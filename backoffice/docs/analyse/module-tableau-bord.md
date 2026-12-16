@@ -22,7 +22,7 @@ Tous les comptages sont calculés par PostgreSQL, dans une CTE unique qui aplati
 
 | Verbe | Route | Accès | Réponses |
 |---|---|---|---|
-| `GET` | `/api/tableau-bord` | niveau 5 | `200 ApercuHierarchieDTO`, limité aux diocèses dont le clergé du compte est responsable (`AutorisationService.dioceses`) / `403` |
+| `GET` | `/api/tableau-bord` | niveau 1 | `200 ApercuHierarchieDTO`, limité aux diocèses dont le clergé du compte est responsable (`AutorisationService.dioceses`) / `403` |
 | `GET` | `/api/tableau-bord/{niveau}/{id}?niveauEnfants=` | responsable de l'entité ou d'un de ses ancêtres | `200 TableauBordDTO` / `400` si `niveau = ressource` ou `niveauEnfants` inconnu / `403` (dont niveau inconnu) / `404` |
 | `GET` | `/api/tableau-bord/{niveau}/{id}/statistiques` | idem | `200 StatistiquesEntiteDTO` / `400` si `niveau = ressource` / `403` / `404` |
 
@@ -111,6 +111,8 @@ Fonctionnalité couverte par trois suites ([tests.md](tests.md)) :
   pour une église, l'église et ses ressources.
 
 ## Dernière mise à jour
+
+2026-12-15 — Accès décrits avec l'échelle inversée de la V5 (niveau 1 = Évêque), oubliés lors de la phase 1.
 
 2026-11-20 — Sprint 3 : tableau de bord réservé au périmètre du responsable (jeton requis), aperçu limité à ses diocèses (niveau 5), filtre `etat = 1` dans la CTE `PERIMETRE`.
 

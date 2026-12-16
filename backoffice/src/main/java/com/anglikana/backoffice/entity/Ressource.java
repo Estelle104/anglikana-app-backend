@@ -29,12 +29,14 @@ public class Ressource {
     @Column(columnDefinition = "geometry(Point,4326)")
     private Point localisation;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "type_id", nullable = false)
+    /** Facultatif depuis V6 : type pas encore défini. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "type_id")
     private TypeRessource type;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "eglise_id", nullable = false)
+    /** Facultatif depuis V6 : ressource rattachée à aucune église (évêché, institut…). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "eglise_id")
     private Eglise eglise;
 
     @ManyToOne(fetch = FetchType.LAZY)

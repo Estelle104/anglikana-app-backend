@@ -34,10 +34,10 @@ public class MoiController {
     }
 
     @GetMapping
-    @LevelRequired(0)
+    @LevelRequired(LevelRequired.TOUT_COMPTE)
     @Operation(summary = "Consulter son profil",
-            description = "Tout compte connecté et actif. Renvoie le clergé lié au compte, le nom et le niveau de son rôle "
-                    + "(5 = Évêque ... 1 = Katekista, 0 sans rôle) et les racines de son périmètre : les entités dont il est "
+            description = "Tout compte connecté et actif, même sans rôle. Renvoie le clergé lié au compte, le nom et le niveau de son rôle "
+                    + "(1 = Évêque, le plus haut, ... 5 = Katekista, 6 = Diacre ; null sans rôle) et les racines de son périmètre : les entités dont il est "
                     + "responsable, sans celles déjà comprises dans une autre racine, triées du diocèse à l'église. "
                     + "Le responsable gère ces entités et toute leur descendance.")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
@@ -48,7 +48,7 @@ public class MoiController {
         ProfilDTO profil = new ProfilDTO();
         profil.setNomUtilisateur(utilisateur.getUsername());
         profil.setRole(utilisateur.getRoleNom());
-        profil.setNiveau(utilisateur.getNiveau());
+        profil.setNiveau(utilisateur.getNiveauRole());
         if (utilisateur.getClergeId() != null) {
             clergeRepository.findById(utilisateur.getClergeId()).map(ClergeMapper::toDTO).ifPresent(profil::setClerge);
         }

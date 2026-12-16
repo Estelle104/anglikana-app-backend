@@ -3,6 +3,7 @@
 > Backend du back-office ACA. Module unique : `backoffice/` (Maven, Spring Boot).
 > Versions vérifiées le 2026-11-20 par `./mvnw dependency:list`, à partir de `backoffice/pom.xml`.
 > Si le `pom.xml` change, mettre à jour ce fichier.
+> §9 Docker mis à jour le 2026-12-16 : scripts SQL et sources copiés dans les images, plus de montage du projet.
 > Voir aussi : [INDEX.md](INDEX.md) (fichier de référence de la documentation `backoffice/docs/analyse`).
 
 ## En bref
@@ -147,28 +148,29 @@ Fichier : `backoffice/src/main/resources/application.properties`
 
 ## 9. Docker
 
-Fichiers : `docker-compose.yml` (racine), `backoffice/Dockerfile`, `database/`, `.env` (non versionné, modèle : `.env.example`).
+Fichiers : `docker-compose.yml` (racine), `backoffice/Dockerfile`, `database/Dockerfile` et `database/*.sql`, `.env` (non versionné, modèle : `.env.example`).
 
 | Conteneur | Image | Port hôte → conteneur | Rôle |
 |---|---|---|---|
-| `eem-database` | `postgis/postgis:16-3.5-alpine` | 5434 → 5432 | PostgreSQL 16 + PostGIS 3.5, volume `eem-postgres-data` |
-| `eem-backend` | build `maven:3.9-eclipse-temurin-21` | 8084 → 8084 | `mvn spring-boot:run`, code `./backoffice` monté sur `/app` |
+| `eem-database` | build `database/Dockerfile` (`postgis/postgis:16-3.5-alpine` + scripts `database/*.sql`) | 5434 → 5432 | PostgreSQL 16 + PostGIS 3.5, volume `eem-postgres-data` |
+| `eem-backend` | build `backoffice/Dockerfile` (`maven:3.9-eclipse-temurin-21` + `pom.xml` et `src/`) | 8084 → 8084 | `mvn spring-boot:run` sur les sources de l'image ; seul `~/.m2` est monté (cache Maven) |
 
 - Réseau `eem-network` (bridge). Le backend joint la base via `jdbc:postgresql://eem-database:5432/${POSTGRES_DB}`.
 - Le backend attend que la base soit *healthy* (`pg_isready`), donc que les scripts `database/` aient fini de s'exécuter.
 - Les variables `SPRING_DATASOURCE_*` et `JWT_SECRET` écrasent `application.properties` (relaxed binding de Spring Boot), qui reste valable pour un lancement hors Docker.
 - Le choix du port 5434 évite les conflits avec le PostgreSQL local (5432) et avec la stack CNTEMAD (5433).
+- **Aucun montage depuis le dossier du projet** (depuis le 2026-12-16) : Docker Desktop ne partage pas le disque externe où se trouve le projet, et un montage non partagé arrive vide sans erreur. Seul `~/.m2`, dans le dossier personnel partagé, est monté. Conséquence : pas de rechargement à chaud, il faut reconstruire l'image après chaque modification.
 
 ```bash
 cp .env.example .env              # première fois : renseigner les valeurs
-docker compose up --build -d      # démarrer
+docker compose up --build -d      # démarrer, ou prendre en compte une modification du code
 docker compose logs -f eem-backend
 docker compose down               # arrêter (données conservées)
-docker compose down -v            # arrêter et supprimer la base (réexécute database/ au prochain up)
+docker compose down -v            # arrêter et supprimer la base (réexécute database/ au prochain up --build)
 docker exec -it eem-database psql -U postgres -d anglican_db_mg
 ```
 
-> Les scripts de `database/` ne s'exécutent **que si le volume est vide**. Après une modification, il faut soit lancer `down -v`, soit appliquer une migration.
+> Les scripts de `database/` ne s'exécutent **que si le volume est vide**. Après une modification, il faut soit lancer `down -v` puis `up --build -d` (les scripts sont copiés dans l'image), soit appliquer une migration.
 
 ---
 

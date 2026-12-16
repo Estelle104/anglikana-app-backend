@@ -12,9 +12,15 @@ import java.util.List;
  *
  * <p>Ses droits viennent de son clergé : le {@link #getNiveau() niveau} de son rôle
  * ({@link LevelRequired}) et les entités dont il est responsable ({@link NeedAuthorisation}).
- * Autorité unique : {@code NIVEAU_<n>} (0 sans clergé ou sans rôle).</p>
+ * Autorité unique : {@code NIVEAU_<n>} ({@link #SANS_NIVEAU} sans clergé ou sans rôle).</p>
  */
 public class UtilisateurConnecte implements UserDetails {
+
+    /**
+     * Niveau d'un compte sans clergé ou dont le clergé n'a pas de rôle : le plus bas possible. Il ne
+     * satisfait que {@link LevelRequired#TOUT_COMPTE}.
+     */
+    public static final int SANS_NIVEAU = Integer.MAX_VALUE;
 
     private final String nomUtilisateur;
     private final String motDePasse;
@@ -36,8 +42,14 @@ public class UtilisateurConnecte implements UserDetails {
     /** Clergé lié au compte ; null si le compte n'en a pas. */
     public Integer getClergeId() { return clergeId; }
 
-    /** Niveau du rôle du clergé : 5 = Évêque ... 1 = Katekista, 0 sans rôle. */
+    /**
+     * Niveau du rôle du clergé : 1 = Évêque (le plus haut), 2 = Archidiacre, 3 = Doyen,
+     * 4 = Presbytère, 5 = Katekista, 6 = Diacre ; {@link #SANS_NIVEAU} sans rôle.
+     */
     public int getNiveau() { return niveau; }
+
+    /** Niveau à exposer dans les réponses (connexion, profil) : null sans rôle. */
+    public Integer getNiveauRole() { return niveau == SANS_NIVEAU ? null : niveau; }
 
     /** Nom du rôle (« Évêque »...) ; null sans rôle. */
     public String getRoleNom() { return roleNom; }

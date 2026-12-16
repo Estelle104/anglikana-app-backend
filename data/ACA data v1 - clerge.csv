@@ -1,0 +1,88 @@
+id,nom,prenom,date_naissance,hierarchie,telephone,email,role_id
+1,RANARIVELO ,Samoela Jaona,,Évêque,034 84 372 18,jranarivelo@yahoo.com,1
+2,RAMAROLAHY,Augustin,,Doyen ,034 96 860 37,revramarolahyaugustin@gmail.com,3
+3,MARCELLIN,Pascal,,Diacre,034 08 255 80,pascalmarce@gmail.com,6
+4,RAKOTONIRINA,Lantoniaina,,Presbytère,034 43 196 11,therevdlantoniaina@gmail.com,4
+5,RALAMBOMANANA,Jocelin,,Presbytère,034 03 794 86,revjoce@yahoo.fr,4
+6,RAMAROSATA,Jean Christian,,Presbytère,034 13 293 00,,4
+7,RAMAROSAONA,Pierre,,Presbytère,034 84 492 95,,4
+8,ANDRIANJAKA,Nomenjanahary Rivosoa Michel ,,Doyen ,034 01 099 72,Rivosoamichel@gmail.com,3
+9,RAKOTOARIVONY,Harisendra,,Presbytère,034 90 667 75,reverendharisendra@yahoo.com,4
+10,TODISOANIAINA,Marcellin,,Presbytère,034 19 280 87,,4
+11,RAFIDIMANANA,Joachin Théodore,,Presbytère,034 41 596 24,revjoachintheodore@gmail.com,4
+12,RAKOTONDRAVELO,Jean Pierre,,Presbytère,034 95 824 41,,4
+13,RAKOTOSON,Jeriah Nidah,,Presbytère,034 64 817 08,jeriahnidah@gmail.com,4
+14,RAJARISON,Olivier Charles,,Doyen ,034 37 519 05,orajarison@gmail.com,3
+15,RAKOTONIRINA,Espérant Kennedy,,Presbytère,034 87 144 78,,4
+16,RATSIMBAZAFY,Zandrisoa Josua,,Presbytère,034 63 515 73,zandrisoajosua@gmail.com,4
+17,RANJATOARIMANANA,Herilala Nadia,,Presbytère,034 19 534 47,,4
+18,RAHENIARIJAONA,Jean Clément,,Presbytère,034 39 995 22,revraheniarijaona@gmail.com,4
+19,RAHAJANIAINA,Jean Claude Arsène,,Diacre,034 19 747 57,,6
+20,RANDRIANIAINA,Olivier,,Presbytère,034 90 328 19,,4
+21,RAKOTOARIVONY,Lalaina Harimisa,,Doyen ,034 45 383 09,revrakoto@gmail.com,3
+22,RASAMOELIMAMY,Armanda,,Diacre,034 29 606 15,Mamyr5337@gmail.com,6
+23,RATSIMBAZAFY,Solofoniaina Sarobidy,,Diacre,038 69 087 62,bidytsimba@gmail.com,6
+24,RAKOTONDRATSIMBA,Santatriniaina Rijasoa,,Presbytère,034 73 264 79,nysantatrarijasoa@gmail.com,4
+25,RAMAROSAONA,Roméo Pierre Mampionona,,Presbytère,034 53 637 54,romeomampionona@gmail.com,4
+26,RANDRIANAKOTO,,,Diacre,034 18 149 11,,6
+27,ANDRIAMANGA,David,,Doyen ,034 43 899 99,,3
+28,ANDRIANOMENJANAHARY,Santatriniaina Jeannot,,Presbytère,034 75 704 30,,4
+29,RAZAFIARISON,Maurice,,Presbytère,038 49 345 49,,4
+30,MARCEL,David,,Presbytère,034 12 900 84,,4
+31,RALAITSIFERANA,Fenitriniaina Patrick,,Presbytère,034 36 825 69,revfenitrapatrick@gmail.com,4
+32,RAKOTOVAHINY,Solomon Augustin,,Doyen ,034 70 847 13,,3
+33,RANDRIAMBOLOLONA,Mamy Nirina Jean Christian,,Presbytère,034 73 671 84,mrandriambololona400@gmail.com,4
+34,RAOBISON,Jean Emile,,Diacre,038 50 932 63,,6
+35,RAJAONARIVONY,Andriananja ,,Presbytère,033 24 669 58,revandriananja@gmail.com,4
+36,RAJARISON,Valiha Fehizoro,,Presbytère,034 64 732 14,,4
+37,RAKOTOMANANA,Rijaniaina,,Presbytère,034 72 592 40,rakotomananarijaniaina@gmail.com,4
+38,RAKOTONIAINA,Stéphane,,Doyen ,034 03 774 97,rakotoniainastephane75@gmail.com,3
+39,RANDRIAMORA,Eugène Edmond,,Presbytère,034 53 307 25,eugenerandriamora@gmail.com,4
+40,RANDRIAMHARITRA,Jean Victor,,Presbytère,034 16 417 12,revvictor620@gmail.com,4
+41,RAKOTOARINORO,Tahiriniaina Todisoa,,Presbytère,034 39 187 65 ,,4
+42,RANDRIAMIRADO,Abdon Michel,,Presbytère,038 25 200 16 ,,4
+43,RAKOTOARISOA,Elysa,,Presbytère,034 05 451 34,elierakotoarisoa@gmail.com,4
+44,RAHARIJAONA,David Helson,,Archidiacre,034 59 797 60,revdave@gmail.com,2
+45,RAKOTO,Albert Frédéric,,Presbytère,034 06 387 51,rakotoalbertfrederic@gmail.com,4
+46,RAKOTOARISOA,Jeannot,,Archidiacre,034 74 849 02,revjeannorak@gmail.com,2
+47,RANAIVOARISON,Tojonirina Christien,,Presbytère,034 89 019 84,,4
+48,RAKOTONDRATSIMBA,Solofo Jean José,,Presbytère,034 93 035 12,revjoserakotondratsimba@gmail.com,4
+49,RASOLOMAMPIONONA,Jean Albert,,Presbytère,034 61 894 32,,4
+50,RAZAKARIHASY,Solofonirina Olivier,,Doyen ,034 29 578 83,razakariasysolofonirina@gmail.com,3
+51,RABEMANANJARA,Micka Dieu Rolland,,Presbytère,034 16 517 00,Rabemananjaramicka724@gmail.com,4
+52, RAKOTONIRINA ,Hasina Fanantenantsoa,,Presbytère,038 11 473 70,,4
+53,RAVALOSOA,Jean Roger,,Presbytère,034 10 420 53,ravalosoajeanroger@gmail.com,4
+54,RANDRIAMIALINARIVO,Tanjoniaina Fevriezido,,Diacre,034 33 011 74,,6
+55,RAKOTONANDRIANINA,Mahery Angelin,,Presbytère,034 16 708 08,,4
+56,RANDRIANARIMANANA ,Jean Richard Vernon,,Presbytère,034 41 122 67,ranvernon25@gmail.com,4
+57,RANAIVO ,Georges,,Presbytère,,,4
+58,RANIVOSON,Herinjaka Parfin,,Presbytère,034 76 796 21,parfinranivoson@gmail.com,4
+59,RAKOTOARIMALALA,Andonirina,,Presbytère,038 50 040 72,,4
+60,RANDRIANANTOANDRO,Thomas Lezoma,,Doyen ,034 10 156 64,,3
+61,RAKOTOMALALA,Onimahery Tahiry,,Presbytère,034 24 802 13,,4
+62,RANDRIANARISOA,Solofiniaina,,Presbytère,034 24 652 21,revsoloniaina@gmail.com,4
+63,RAMBOLANIRINA,Charles,,Diacre,034 12 100 91,,6
+64,RAKOTONDRAZANANY,PHilibert,,Presbytère,034 99 381 09,,4
+65,RAMARO,Elson Fidéle,,Doyen ,034 69 382 19,elsonfidele@gmail.com,3
+66,RABEMANANJARA,Jean,,Presbytère,034 80 335 23,,4
+67,RAKOTONIAINA,Georges,,Presbytère,034 20 411 28,,4
+68,RANAIVOSOA,Soloniaina Dimbisoa Marcellin,,Presbytère,034 59 172 62,,4
+69,RENIDY,Jean François,,Diacre,034 39 117 24,,6
+70,RAKOTONINDRIANA,Herimanantsoa Jacky,,Presbytère,034 39 994 22,herimanantsoajacky@gmail.com,4
+71,RANAIVOARISOA,Olivaniaina,,Presbytère,038 54 110 33,reverendoliva@gmail.com,4
+72,RAMANDIMBISOA,Richard Rémi,,Doyen ,038 29 566 50,,3
+73,RAMANANARIVO,Tojoniaina Michel,,Presbytère,034 94 682 62,revtojoniainamichel@gmail.com,4
+74,RANAIVOARIVELO,Vonjisoa Tahiana,,Presbytère,034 39 348 17,revranaivoarivelo@yahoo.fr,4
+75,RANDRIANARIVELO,Solofomanotrona,,Presbytère,034 64 758 89,revrsolofom@gmail.com,4
+76,ANDRIAMAHENO,Robison Emira,,Presbytère,034 28 169 52,rrevemira@yahoo.com,4
+77,RAKOTOARISON,Solofoniaina Ernest,,Presbytère,034 79 125 41,rakotoarisonsoloniainaernest@gmail.com,4
+78,RANDRIANJATO,Rova Vahatraina Passisclin,,Diacre,034 33 263 13,,6
+79,ANDRIAMANAITRASOA,Jean Tsinampoizina,,Diacre,034 24 920 57,Andriamanaitrasoa1993@gmail.com,6
+80,RAKOTONDRAZAFY,Nasoloniaina Mamy,,Diacre,034 08 198 56,,6
+81,RAMENJASOA,Solofoniaina Jean Rico,,Diacre,034 39 224 19,,6
+82,ANDRIAMANDIMBY,Eddison,,Diacre,034 91 587 60,,6
+83,RANAIVOSOA,Nirina Alexis,,Diacre,034 90 900 64,,6
+84,RABENARIVO,Mamy Hery Tiavina,,Diacre,034 99 673 53,,6
+85,RANDRIATSAMIMANANA,Hanitrarivo Yves,,Diacre,034 24 586 59,,6
+86,NOMENJANAHARY ZAKARIASY,Todd Michel,,Diacre,034 53 570 13,,6
+87,RAOILY,Herzo Mamy,,Presbytère,034 16 790 66,revzo@yahoo.fr,4

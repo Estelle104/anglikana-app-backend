@@ -1,0 +1,7 @@
+id,jour,libelle,debut,fin,eglise_id
+1,Dimanche,Culte principal,08:45:00,11:00:00,50
+2,Dimanche,Culte principal,06:30:00,08:30:00,138
+3,Dimanche,Culte princpal,09:30:00,11:30:00,138
+4,Dimanche,Culte principal,08:00:00,10:00:00,2
+5,Dimanche ,Culte principal ,09:15:00,11:30:00,42
+6,Dimanche ,1er dimanche du mois ,08:00:00,10:30:00,42

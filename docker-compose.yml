@@ -2,7 +2,8 @@ services:
   eem-database:
     # PostgreSQL 16 + PostGIS 3.5 : types GEOMETRY(Polygon/Point, 4326) des limites et localisations
     # (backoffice/docs/analyse/stack-technique.md §3). Le patch 16.x suit l'image.
-    image: postgis/postgis:16-3.5-alpine
+    # Image construite par database/Dockerfile, qui y copie les scripts database/*.sql.
+    build: ./database
     container_name: eem-database
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -13,9 +14,11 @@ services:
       - "5434:5432"
     volumes:
       - eem-postgres-data:/var/lib/postgresql/data
-      # Scripts exécutés par ordre alphabétique, uniquement à la création du volume :
-      # 0xx init/tables, 3xx index, 4xx données. Réinitialiser : docker compose down -v
-      - ./database:/docker-entrypoint-initdb.d
+      # Les scripts database/*.sql sont copiés dans l'image (database/Dockerfile), pas montés :
+      # Docker Desktop ne partage pas un dossier de l'hôte hors des dossiers partagés (disque externe
+      # sous /run/media…) et le montage arrivait vide. Ils sont exécutés par ordre alphabétique,
+      # uniquement à la création du volume : 0xx init/tables, 3xx index, 4xx données.
+      # Après une modification d'un script : docker compose down -v puis up --build.
     networks:
       - eem-network
     # -h localhost : le serveur temporaire de l'initialisation (scripts database/) n'écoute que sur le
@@ -43,9 +46,11 @@ services:
       eem-database:
         condition: service_healthy
     volumes:
-      # Code de l'hôte monté : recompilation par spring-boot:run et rechargement par DevTools
-      - ./backoffice:/app
-      # Cache Maven partagé avec l'hôte : pas de retéléchargement des dépendances à chaque build
+      # Le code n'est plus monté (./backoffice:/app) : Docker Desktop ne partage pas ce dossier quand
+      # le projet est sur un disque externe, et /app arrivait vide (« No plugin found for prefix
+      # 'spring-boot' »). Les sources sont copiées dans l'image (backoffice/Dockerfile) : après une
+      # modification du code, docker compose up --build.
+      # Cache Maven partagé avec l'hôte (dossier personnel, partagé par Docker Desktop).
       - ~/.m2:/root/.m2
     networks:
       - eem-network

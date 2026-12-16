@@ -43,7 +43,7 @@ physique d'un parent se propage encore aux enfants (`ON DELETE CASCADE` sur `dio
 |---|---|---|---|
 | `GET` | `/api/<niveau>s` | public | `200` liste des lignes actives, non paginée |
 | `GET` | `/api/<niveau>s/{id}` | public | `200` / `404` (introuvable ou supprimée) |
-| `POST` | `/api/<niveau>s` | diocèse : niveau 5 ; autres : responsable du parent (`<parent>Id` du corps) ou d'un de ses ancêtres | `201` DTO / `400` texte si `carteQgis` est invalide (sauf Église, sans `carteQgis`) / `403` (`<parent>Id` absent compris) / `404` parent introuvable (sauf diocèse) |
+| `POST` | `/api/<niveau>s` | diocèse : niveau 1 ; autres : responsable du parent (`<parent>Id` du corps) ou d'un de ses ancêtres | `201` DTO / `400` texte si `carteQgis` est invalide (sauf Église, sans `carteQgis`) / `403` (`<parent>Id` absent compris) / `404` parent introuvable (sauf diocèse) |
 | `PUT` | `/api/<niveau>s/{id}` | responsable de l'entité ou d'un de ses ancêtres ; un changement de parent exige aussi d'être responsable du nouveau parent | `200` / `400` (sauf Église) / `403` / `404` entité ou nouveau parent introuvable |
 | `DELETE` | `/api/<niveau>s/{id}` | idem (`PUT`) | `204` (passage à `etat = -1`) / `403` / `404` / `409` texte tant qu'une fille directe est active |
 
@@ -143,6 +143,8 @@ le diocèse, la conversion est la méthode privée `DioceseController.toDTO`.
   ([conventions-code.md §15](conventions-code.md)).
 
 ## Dernière mise à jour
+
+2026-12-15 — Accès décrits avec l'échelle inversée de la V5 (niveau 1 = Évêque), oubliés lors de la phase 1.
 
 2026-11-20 — Sprint 3 : accès par responsable (annotations), suppression logique (`etat`), refus `409` tant qu'une fille directe est active, contrôle du changement de parent.
 

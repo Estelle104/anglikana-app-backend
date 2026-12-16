@@ -1,166 +1,157 @@
-# Planning du projet A.C.A
 
-## Sprint 0 (03 août -- 07 août 2026)
 
-**Objectif :** Mise en place du projet.
+## Sprint 0 ( 03 Août \- 07 Août 2026 )
 
-1.  **Initialisation du projet**
-    -   Angular
-    -   Spring Boot
-    -   Flutter
-2.  **Conception de la base de données**
+objectif : Mise en place du projet
 
-**N.B. :** PostgreSQL obligatoire, utilisation de Supabase au plus tard.
+1. initialisation projet  
+   1. Angular  
+   2. Spring-boot  
+   3. Flutter  
+2. Conception de la base de donnée
 
-## Sprint 1 (10 août -- 14 août 2026)
+N.B : postgresql obligatoire, utilisation de supabase au plus tard
 
-### 3. Back Office (React + Spring Boot + PostgreSQL)
+## Sprint 1 ( 10 Août \- 14 Août 2026 )
 
-**Objectif :** Gestion des données principales.
+3. Back Office ( React \+ SpringBoot \+ PostgreSQL )  
+   Objectif : Gestion des données principales   
+- L’ administrateur doit s’authentifier pour que la page soit sécurisé car les données sont confidentiels  
+- CRUD pour la gestion des hiérarchies(clergé, diocèses)  
+  1. authentification(JSON Web Token)  
+     1. login  
+     2. logout  
+     3. création de compte  
+  2. CRUD  
+     1. diocèses  
+     2. région  
+     3. district  
+     4. paroisse  
+     5. fiangonana  
+     6. clergé  
+     7. administrateur  
+     8. bien/resources
 
--   L'administrateur doit s'authentifier pour que la page soit
-    sécurisée, car les données sont confidentielles.
--   CRUD pour la gestion des hiérarchies (clergé, diocèses).
+  N.B : Dans l’interface d’insertion d’églises, on peut cliquer sur une carte pour la saisie du coordonnée, ou bien une saisie manuelle par 2 champs latitude et longitude
 
-#### a. Authentification (JSON Web Token)
 
-1.  Login
-2.  Logout
-3.  Création de compte
+4. Front Office ( Dart Flutter \+ SQLite)  
+   Objectif : Carte mobile  
+   1. carte interactive  
+      1. affichage de la carte   
+      2. barre de recherche eglise et ressource
 
-#### b. CRUD
+   N.B : Zoom après validation de recherche 
 
-1.  Diocèses
-2.  Région
-3.  District
-4.  Paroisse
-5.  Fiangonana
-6.  Clergé
-7.  Administrateur
-8.  Bien / ressources
+      3. filtre   
+         1. diocèse  
+         2. région  
+         3. district  
+         4. paroisse  
+         5. eglise ( si on filtre par l'eglise, on affiche les ressources,sinon  eglise uniquement )
 
-**N.B. :** Dans l'interface d'insertion d'églises, on peut cliquer sur
-une carte pour la saisie des coordonnées, ou bien effectuer une saisie
-manuelle à l'aide de deux champs : latitude et longitude.
+## Sprint 2 ( 17 Août \- 21 Août 2026 )
 
-### 4. Front Office (Dart / Flutter + SQLite)
+5. Back Office ( React \+ SpringBoot \+ PostgreSQL )
 
-**Objectif :** Carte mobile.
+**Objectif : Consultation, vérification et visualisation des données selon la hiérarchie ecclésiastique.**
 
-#### a. Carte interactive
+Le Back Office doit permettre à l'administrateur de consulter les données enregistrées et de vérifier leur cohérence à travers un tableau de bord hiérarchique.
 
-1.  Affichage de la carte.
+1. Tableau de bord   
+   1. nb d’églises dans chaque diocèses, région, district, paroisse  
+      2. nb de clergé dans chaque diocèses, région, district, paroisse
 
-2.  Barre de recherche d'église et de ressource.
+NB : il y a d’abord une liste des diocèses, quand on clique sur une diocèses il y a deux options : 
 
-    **N.B. :** Zoom après validation de la recherche.
+- voir tableau de bord ( 3.a )  
+- voir les districts \+ nb district  
+- …  ( récursif ) 
 
-3.  Filtres :
-
-    -   Diocèse
-    -   Région
-    -   District
-    -   Paroisse
-    -   Église (si on filtre par l'église, on affiche les ressources ;
-        sinon, les églises uniquement).
-
-## Sprint 2 (17 août -- 21 août 2026)
-
-### 5. Back Office (React + Spring Boot + PostgreSQL)
-
-**Objectif :** Consultation, vérification et visualisation des données
-selon la hiérarchie ecclésiastique.
-
-Le Back Office doit permettre à l'administrateur de consulter les
-données enregistrées et de vérifier leur cohérence à travers un tableau
-de bord hiérarchique.
-
-#### a. Tableau de bord
-
-1.  Nombre d'églises dans chaque diocèse, région, district et paroisse.
-2.  Nombre de membres du clergé dans chaque diocèse, région, district et
-    paroisse.
-
-**N.B. :** Il y a d'abord une liste des diocèses. Quand on clique sur un
-diocèse, il y a deux options :
-
--   Voir le tableau de bord (3.a).
--   Voir les districts + nombre de districts.
--   ... (récursif).
-
-**Hiérarchie ecclésiastique :**
-
-``` text
-Diocèse
-   ↓
-Régions
-   ↓
-Districts
-   ↓
-Paroisses
-   ↓
-Églises
-   ↓
+Diocèse   
+↓  
+ 	Régions  
+↓   
+Districts   
+↓   
+Paroisses  
+↓  
+Églises  
+↓  
 Ressources
-```
 
-### 6. Front Office (Dart / Flutter + SQLite)
+6. Front Office ( Dart Flutter \+ SQLite)
 
-**Objectif :** Consultation cartographique des données géographiques et
-navigation dans la hiérarchie ecclésiastique en mode hors ligne.
+**Objectif : Consultation cartographique des données géographiques et navigation dans la hiérarchie ecclésiastique en mode hors ligne.**
 
-L'application mobile doit permettre à l'utilisateur de rechercher et
-consulter les différentes entités géographiques à partir d'une carte
-interactive.
+L'application mobile doit permettre à l'utilisateur de rechercher et consulter les différentes entités géographiques à partir d'une carte interactive.
 
-#### a. Carte interactive
+1. carte interactive  
+   1. rechercher diocèse, région, district  
+      1. affichage de la carte QGIS après avoir valider la recherche  
+         2. il faut que les églises soient dans le polygone du QGIS
 
-1.  Rechercher un diocèse, une région ou un district.
-    -   Affichage de la carte QGIS après validation de la recherche.
-    -   Il faut que les églises soient dans le polygone du QGIS.
+## Sprint 3 ( 16 novembre \- 20 novembre 2026 )
 
-## Sprint 3 (16 novembre -- 20 novembre 2026)
+**Objectif : Gestion des responsabilités et consultation détaillée des données ecclésiastiques.**
 
-**Objectif :** Gestion des responsabilités et consultation détaillée des
-données ecclésiastiques.
+7. Back Office ( React \+ SpringBoot \+ PostgreSQL )  
+   1. Gestion des rôles  
+      1. voici les administrateurs possibles(par ordre)  
+         1. Évêque (responsable diocèses)  
+         2. Archidiacre (responsable région)  
+         3. Doyen (responsable district)  
+         4. Presbytère (responsable paroisse)  
+         5. Katekista (responsable église)  
+      2. attributtion  
+         1. L'Évêque gère son propres diocèses et tout ce qui est dans ce diocèses  
+         2. …   
+8. Front Office ( Dart Flutter \+ SQLite)+  
+   1. carte interactive  
+      1. affichage des détails de chaque églises  
+         1. nom  
+         2. localisation  
+         3. photo  
+         4. historique  
+         5. horaire cultes(plusieurs)  
+         6. responsable actuel  
+         7. page facebook
 
-### 7. Back Office (React + Spring Boot + PostgreSQL)
+N.B : Affichage des détails après avoir cliqué une église
 
-#### a. Gestion des rôles
+2. affichage des détails des clergés  
+   1. nom  
+      2. photo  
+         3. téléphone  
+         4. email
 
-1.  **Administrateurs possibles (par ordre) :**
-    -   Évêque (responsable diocèse)
-    -   Archidiacre (responsable région)
-    -   Doyen (responsable district)
-    -   Presbytère (responsable paroisse)
-    -   Katekista (responsable église)
-2.  **Attribution :**
-    -   L'Évêque gère son propre diocèse et tout ce qui se trouve dans
-        ce diocèse.
-    -   ...
+N.B : Affichage des détails après avoir cliqué un clergé dans le détail de l’église
 
-### 8. Front Office (Dart / Flutter + SQLite)
+## Sprint 4 ( 7 Décembre \- 17 Décembre 2026 )
 
-#### a. Carte interactive
+9. Back Office ( React \+ SpringBoot \+ PostgreSQL )  
+   1. Import csv   
+      1. diocèses  
+      2. région  
+      3. district  
+      4. paroisse  
+      5. fiangonana  
+      6. clergé  
+      7. administrateur  
+      8. bien/resources
 
-1.  **Affichage des détails de chaque église :**
+lien donnée réelle : [ACA data v1](https://docs.google.com/spreadsheets/d/182cx48C993P1OiRVnYgGmHPyaBsdxmlpZLfsZVsQmUE/edit?hl=fr&gid=0#gid=0)  
+Veuillez ne pas modifier les données existantes, les données sont confidentielles
 
-    -   Nom
-    -   Localisation
-    -   Photo
-    -   Historique
-    -   Horaires des cultes (plusieurs)
-    -   Responsable actuel
-    -   Page Facebook
+10. Front Office ( Dart Flutter \+ SQLite)  
+    1. Version multilingue
 
-    **N.B. :** Affichage des détails après avoir cliqué sur une église.
+N.B : switch pour la sélection du langue, langue par défaut “malagasy”
 
-2.  **Affichage des détails des membres du clergé :**
-
-    -   Nom
-    -   Photo
-    -   Téléphone
-    -   Email
-
-    **N.B. :** Affichage des détails après avoir cliqué sur un membre du
-    clergé dans le détail de l'église.
+1. français  
+   2. anglais  
+      3. malagasy  
+11. Intégration  
+1. Exportation de la base de données depuis le back-office.  
+2. Récupération des données PostgreSQL et migration vers la base de données SQLite.  
+3. Vérification et tests sur mobile des données importées depuis PostgreSQL.

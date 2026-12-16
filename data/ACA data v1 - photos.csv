@@ -1,0 +1,4 @@
+id,url,description,date_ajout,type_entite,entite_id
+1,https://example.com/photos/eglise-centrale.jpg,Photo de l'Église Centrale,2026-11-16,eglise,1
+2,https://example.com/photos/clerge-1.jpg,Photo du responsable,2026-11-16,clerge,1
+3,https://example.com/photos/ecole.jpg,Photo de l'école paroissiale,2026-11-16,ressource,1

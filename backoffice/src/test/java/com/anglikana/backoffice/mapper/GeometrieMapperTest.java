@@ -2,6 +2,7 @@ package com.anglikana.backoffice.mapper;
 
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -125,5 +126,44 @@ class GeometrieMapperTest {
         assertThatThrownBy(() -> GeometrieMapper.depuisGeoJson(JSON.readTree(laborde)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("EPSG:4326");
+    }
+
+    // ------------------------------------------------------------------ WKT (fichiers d'import)
+
+    @Test
+    void polygoneWktEnregistreEnWgs84() {
+        Polygon carte = GeometrieMapper.depuisWkt(" POLYGON((47 -19, 48 -19, 48 -18, 47 -18, 47 -19)) ");
+
+        assertThat(carte.getSRID()).isEqualTo(4326);
+        assertThat(carte.getArea()).isEqualTo(1.0);
+        assertThat(GeometrieMapper.depuisWkt("MULTIPOLYGON(((47 -19, 48 -19, 48 -18, 47 -19)))")).isNotNull();
+        assertThat(GeometrieMapper.depuisWkt("  ")).isNull();
+    }
+
+    @Test
+    void polygoneWktRefuse() {
+        assertThatThrownBy(() -> GeometrieMapper.depuisWkt("POINT(47 -19)"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("POLYGON");
+        assertThatThrownBy(() -> GeometrieMapper.depuisWkt("POLYGON((47 -19, 48 -19"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("POLYGON");
+        assertThatThrownBy(() -> GeometrieMapper.depuisWkt(
+                "MULTIPOLYGON(((47 -19, 48 -19, 48 -18, 47 -19)), ((50 -19, 51 -19, 51 -18, 50 -19)))"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("2 parties");
+        assertThatThrownBy(() -> GeometrieMapper.depuisWkt("POLYGON((500000 800000, 500100 800000, 500100 800100, 500000 800000))"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("WGS 84");
+    }
+
+    @Test
+    void pointWkt() {
+        Point point = GeometrieMapper.pointDepuisWkt("POINT(47.537521 -18.919169)");
+
+        assertThat(point.getSRID()).isEqualTo(4326);
+        assertThat(point.getX()).isEqualTo(47.537521);
+        assertThat(point.getY()).isEqualTo(-18.919169);
+        assertThat(GeometrieMapper.pointDepuisWkt("")).isNull();
+        assertThatThrownBy(() -> GeometrieMapper.pointDepuisWkt("POINT EMPTY")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> GeometrieMapper.pointDepuisWkt("47.5 -18.9")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> GeometrieMapper.pointDepuisWkt("POINT(-18.9 147.5)"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("WGS 84");
     }
 }

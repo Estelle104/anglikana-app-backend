@@ -11,7 +11,7 @@ public class WithUtilisateurConnecteFactory implements WithSecurityContextFactor
     public SecurityContext createSecurityContext(WithUtilisateurConnecte annotation) {
         Integer clergeId = annotation.clergeId() >= 0 ? annotation.clergeId() : null;
         UtilisateurConnecte utilisateur = new UtilisateurConnecte(annotation.nomUtilisateur(), "", true,
-                clergeId, annotation.niveau(), annotation.niveau() > 0 ? "Rôle " + annotation.niveau() : null);
+                clergeId, annotation.niveau(), annotation.niveau() != UtilisateurConnecte.SANS_NIVEAU ? "Rôle " + annotation.niveau() : null);
 
         SecurityContext contexte = SecurityContextHolder.createEmptyContext();
         contexte.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(utilisateur, null, utilisateur.getAuthorities()));

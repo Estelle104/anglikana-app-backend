@@ -32,12 +32,12 @@ public class TestController {
     }
 
     @GetMapping("/admin-only")
-    @LevelRequired(5)
-    @Operation(summary = "Vérifier le niveau 5", description = "Réservé au niveau 5 (Évêque).")
+    @LevelRequired(1)
+    @Operation(summary = "Vérifier le niveau 1", description = "Réservé au niveau 1 (Évêque).")
     @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponse(responseCode = "200", description = "Message de bienvenue")
-    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 5 requis", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Jeton absent ou niveau 1 requis", content = @Content)
     public String routeAdminUniquement(@Parameter(hidden = true) Authentication authentication) {
-        return "Bienvenue niveau 5 : " + authentication.getName();
+        return "Bienvenue niveau 1 : " + authentication.getName();
     }
 }

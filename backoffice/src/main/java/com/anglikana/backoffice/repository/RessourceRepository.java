@@ -13,8 +13,11 @@ public interface RessourceRepository extends JpaRepository<Ressource, Integer> {
 
     List<Ressource> findByEgliseIdOrderByNomAsc(Integer egliseId);
 
-    /** Ressources d'une église avec leur type et leur responsable, en une seule requête (pas de N+1). */
-    @Query("select r from Ressource r join fetch r.type left join fetch r.responsable "
+    /**
+     * Ressources d'une église avec leur type et leur responsable, en une seule requête (pas de N+1).
+     * Jointure externe sur le type : une ressource sans type (facultatif depuis V6) est incluse.
+     */
+    @Query("select r from Ressource r left join fetch r.type left join fetch r.responsable "
             + "where r.eglise.id = :egliseId order by r.nom")
     List<Ressource> findDetailleesByEgliseId(@Param("egliseId") Integer egliseId);
 

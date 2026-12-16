@@ -31,6 +31,7 @@ backoffice/src/main/java/com/anglikana/backoffice/
 | `JwtAuthenticationFilter` | Lit `Authorization: Bearer`, alimente le `SecurityContext` | idem |
 | `OpenApiConfig` | Bean `OpenAPI` (titre, description, version `v1`) et schéma de sécurité `bearerAuth` ; constante `BEARER_SECURITY_SCHEME` utilisée par les contrôleurs | [generalite.md](generalite.md), [conventions-code.md](conventions-code.md) |
 | `MethodSecurityConfig` | Intercepteur de méthode des annotations `@LevelRequired`, `@NeedAuthorisation`, `@CascadeAuthorised` | [securite-authentification.md](securite-authentification.md) |
+| `ImportAsyncConfig` | Pool de threads `importExecutor` de l'import généralisé | [module-import-jobs.md](module-import-jobs.md) |
 
 **`security/`** (10 classes, sprint 3, détail dans [securite-authentification.md](securite-authentification.md))
 
@@ -43,7 +44,7 @@ backoffice/src/main/java/com/anglikana/backoffice/
 | `AutorisationService` | Règles (niveau, responsable, cascade, racines) ; `verifier` pour les contrôles faits dans le code |
 | `EntiteIntrouvableException`, `AutorisationExceptionHandler` | Entité ciblée introuvable → `404` (`@RestControllerAdvice`) |
 
-**`controller/`** (13 classes)
+**`controller/`** (14 contrôleurs, plus le `@RestControllerAdvice` `ImportCsvExceptionHandler`)
 
 | Classe | Route | Fichier de domaine |
 |---|---|---|
@@ -55,6 +56,7 @@ backoffice/src/main/java/com/anglikana/backoffice/
 | `RessourceController`, `TypeRessourceController` | `/api/ressources`, `/api/types-ressource` | [module-ressource.md](module-ressource.md) |
 | `GeographieController` | `/api/geographie` | [module-geographie.md](module-geographie.md) |
 | `TableauBordController` | `/api/tableau-bord` | [module-tableau-bord.md](module-tableau-bord.md) |
+| `ImportController` | `/api/imports` | [module-import-jobs.md](module-import-jobs.md) |
 
 **`service/`** (5 classes)
 
@@ -66,30 +68,44 @@ backoffice/src/main/java/com/anglikana/backoffice/
 | `JwtService` | Création et lecture des jetons JWT |
 | `CustomUserDetailsService` | Chargement d'un `Utilisateur` pour Spring Security |
 
+Classes de l'import par fichiers ([module-import.md](module-import.md)) : `TableImport` (enum),
+`LecteurCsv`, `CollecteurErreursImport`, `ValeursImport` ; jobs et historique
+([module-import-jobs.md](module-import-jobs.md)) : `ImportService`, `ImportCsvException` ; contrôle : `ImportExecuteur`, `ContexteImport`, `ControleLigne`, `LigneValidee`,
+`ImportTableHandler` et `NomParParentImportHandler` (abstraites), et un traitement `@Service` par table
+(`RoleImportHandler`, `TypeRessourceImportHandler`, `ClergeImportHandler`, `DioceseImportHandler`,
+`RegionImportHandler`, `DistrictImportHandler`, `ParoisseImportHandler`, `EgliseImportHandler`,
+`RessourceImportHandler`, `HoraireCulteImportHandler`, `PhotoImportHandler`) ; écriture : `LiaisonImport`.
+
 **`repository/`**
 
-- 13 interfaces Spring Data `JpaRepository<Entite, Integer>`, une par entité : `Clerge`, `Contribution`,
+- 16 interfaces Spring Data `JpaRepository<Entite, Integer>`, une par entité : `Clerge`, `Contribution`,
   `Diocese`, `District`, `Eglise`, `HoraireCulte`, `Paroisse`, `Photo`, `Region`, `Ressource`, `Role`,
-  `TypeRessource`, `Utilisateur`.
-- 3 classes `@Repository` en SQL natif via `EntityManager` :
+  `TypeRessource`, `Utilisateur`, et pour l'historique des imports `ImportJob`, `ImportFichier`,
+  `ImportErreur`.
+- 5 classes `@Repository` en SQL natif via `EntityManager` :
   - `GeographieRepository` : requêtes PostGIS ([module-geographie.md](module-geographie.md)) ;
   - `HierarchieStatistiqueRepository` : agrégations du tableau de bord ([module-tableau-bord.md](module-tableau-bord.md)) ;
-  - `PerimetreRepository` : chaîne des responsables et racines d'un clergé ([securite-authentification.md](securite-authentification.md)).
+  - `PerimetreRepository` : chaîne des responsables et racines d'un clergé ([securite-authentification.md](securite-authentification.md)) ;
+  - `VerrouImportRepository` : verrou applicatif `pg_advisory_xact_lock` des imports ([module-import.md](module-import.md)) ;
+  - `ReferencesImportRepository` : id des lignes actives d'une table, pour les références des fichiers d'import ([module-import.md](module-import.md)).
 
 **`entity/`** (13 classes) : `Diocese`, `Region`, `District`, `Paroisse`, `Eglise`, `Clerge`, `Role`,
 `Utilisateur`, `Ressource`, `TypeRessource`, `HoraireCulte`, `Contribution`, `Photo`. Elles reflètent
-les tables de `database/002-table.sql` (voir [generalite.md](generalite.md)).
+les tables de `database/002-table.sql` (voir [generalite.md](generalite.md)). Historique des imports
+(tables de `database/003-technique.sql`) : `ImportJob`, `ImportFichier`, `ImportErreur` et l'enum
+`StatutImport` ([module-import-jobs.md](module-import-jobs.md)).
 
-**`mapper/`** (8 classes) : `ClergeMapper`, `RegionMapper`, `DistrictMapper`, `ParoisseMapper`,
-`EgliseMapper`, `RessourceMapper` et `TypeRessourceMapper` (entité → DTO), plus `GeometrieMapper`
-(Polygon JTS ↔ GeoJSON, [module-geographie.md](module-geographie.md)). Il n'y a pas de `DioceseMapper` :
+**`mapper/`** (9 classes) : `ClergeMapper`, `RegionMapper`, `DistrictMapper`, `ParoisseMapper`,
+`EgliseMapper`, `RessourceMapper`, `TypeRessourceMapper` et `ImportMapper` (entité → DTO), plus `GeometrieMapper`
+(Polygon JTS ↔ GeoJSON, lecture WKT, [module-geographie.md](module-geographie.md)). Il n'y a pas de `DioceseMapper` :
 la conversion est une méthode privée `toDTO` de `DioceseController`.
 
 **`dto/`** (28 classes) : DTO par entité (`*DTO`), entrées d'authentification (`LoginRequest`,
 `RegisterRequest`, `LoginResponse`), profil de l'utilisateur connecté (`ProfilDTO`), DTO géographiques (`Zone*`, `ImportLimites*`,
 `EgliseLocaliseeDTO`, `ResultatRechercheDTO`), DTO du tableau de bord (`ApercuHierarchieDTO`,
 `TableauBordDTO`, `NoeudHierarchiqueDTO`, `StatistiquesEntiteDTO`, `TotauxHierarchieDTO`,
-`ReferenceEntiteDTO`, `ClergeAffecteDTO`, `RessourceDetailleeDTO`) et l'enum `NiveauHierarchique`.
+`ReferenceEntiteDTO`, `ClergeAffecteDTO`, `RessourceDetailleeDTO`), DTO de l'import (`ImportJobDTO`,
+`ImportFichierDTO`, `ImportErreurDTO`), la page générique `PageDTO<T>` et l'enum `NiveauHierarchique`.
 
 **Flux d'une requête**
 
@@ -122,6 +138,14 @@ ni package `exception`, ni configuration Jackson. Le seul `@RestControllerAdvice
 - `TestController` est un contrôleur de démonstration du sprint 1.
 
 ## Dernière mise à jour
+
+2026-12-15 — Import généralisé, phase 5 : `ImportController`, `ImportAsyncConfig`, `ImportService`, `ImportMapper`, DTO de l'import et `PageDTO` ; retrait de `ClergeImportService` et `ImportRapportDTO`. Les compteurs de « État actuel connu » (au 2026-11-20) ne sont pas recomptés.
+
+2026-12-15 — Import généralisé, phase 4 : `LiaisonImport`.
+
+2026-12-15 — Import généralisé, phase 3 : `ImportExecuteur`, `ContexteImport`, `ControleLigne`, `LigneValidee`, traitements par table, `ReferencesImportRepository`.
+
+2026-12-15 — Classes de l'import généralisé (phase 2) : entités et repositories d'historique, `TableImport`, `ValeursImport` ; inventaire des classes de l'import du clergé.
 
 2026-11-22 — Suppression d'`OutilController` (temporaire) ; 13 contrôleurs.
 
